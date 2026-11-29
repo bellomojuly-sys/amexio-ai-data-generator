@@ -6,6 +6,10 @@ Owner: Valentin
 
 Resolves AI-generated placeholders using
 validated facts from the case model.
+
+Prepares missing document records and stores
+resolved document text while preserving
+authoritative metadata and relationships.
 """
 
 from case_model.fill import (
@@ -26,6 +30,7 @@ from .contracts import (
 )
 
 from .document_plan import plan_case
+from .document_records import prepare_document_records
 
 
 # --------------------------------------------------
@@ -211,4 +216,27 @@ def fill(
     return CmIdOutput(
         cases=completed_cases,
         corrections=list(cm.corrections)
+    )
+
+
+# --------------------------------------------------
+# Complete pipeline Fill stage
+# --------------------------------------------------
+
+def fill_stage(
+    cm: CmIdOutput,
+    texts: DocumentTexts
+) -> CmIdOutput:
+    """
+    Prepare missing document records and
+    resolve all document text.
+
+    No case is returned if validation fails.
+    """
+
+    prepared = prepare_document_records(cm)
+
+    return fill(
+        prepared,
+        texts
     )

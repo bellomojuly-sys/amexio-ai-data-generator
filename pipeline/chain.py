@@ -1,3 +1,4 @@
+
 """The chain: steps 1–8 of pipeline contract v1.1, in fixed order (§3).
 
 ``run_chain`` takes a ``RunRequest`` and an LLM client and runs:
@@ -8,10 +9,10 @@
 | 2 | cm_id | code | Giulia | ``cm_id.cm_id`` |
 | 3 | plot | code | Giulia | ``plot.plot`` |
 | 4 | event_content | llm | Robin | ``generation.write_event_content`` (reference version) |
-| 5 | dates_participants | code | Valentin | stub → ``ingest_storylines`` |
+| 5 | dates_participants | code | Valentin | ``participants.dates_and_participants`` |
 | 6 | document_plan | code | Giulia | ``document_plan.document_plan`` |
 | 7 | document_text | llm | Robin | ``generation.write_document_text`` (reference version) |
-| 8 | fill | code | Valentin | stub (checks every placeholder resolves) |
+| 8 | fill | code | Valentin | ``fill.fill_stage`` |
 
 Each step's output is checked against its contract type: a step that returns
 the wrong shape stops the chain with ``ChainError`` naming the step. Any error
@@ -47,7 +48,7 @@ from .generation import propose_personas, write_document_text, write_event_conte
 from .llm import FakeLLM, LLMClient, LLMError
 from .plot import plot
 from .participants import dates_and_participants
-from .valentin_stubs import fill_stub
+from .fill import fill_stage
 
 
 class ChainError(RuntimeError):
@@ -111,7 +112,7 @@ STAGES: list[Stage] = [
     Stage("document_plan", "code", lambda s: document_plan(s.out["dates_participants"]),
           DocumentPlan),
     Stage("document_text", "llm", _document_text, DocumentTexts),
-    Stage("fill", "code", lambda s: fill_stub(s.out["dates_participants"],
+    Stage("fill", "code", lambda s: fill_stage(s.out["dates_participants"],
                                               s.out["document_text"]), CmIdOutput),
 ]
 
