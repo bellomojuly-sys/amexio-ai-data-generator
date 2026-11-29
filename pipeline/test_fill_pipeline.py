@@ -19,11 +19,13 @@ from case_model.storage import load_case
 
 from pipeline import fake_answers
 from pipeline.chain import ChainError, run_chain
-from pipeline.contracts import CmIdOutput
+from pipeline.contracts import CmIdOutput, DocumentTexts
 from pipeline.document_plan import plan_case
 from pipeline.document_records import (
     prepare_document_records,
 )
+from pipeline.fill import fill_stage
+from pipeline.generation import write_document_text
 from pipeline.llm import FakeLLM
 
 
@@ -323,3 +325,133 @@ def test_invalid_placeholder_blocks_generation(
     assert exc.value.trace[-1].stage == "fill"
 
     assert exc.value.trace[-1].ok is False
+
+
+# --------------------------------------------------
+# Regression: termination letter date consistency
+# --------------------------------------------------
+
+def test_termination_document_text_uses_notice_date(
+    stored_case
+):
+
+    builder = CaseModel.from_case(stored_case)
+
+    builder.add_event(
+        type="termination",
+        date="2026-10-31",
+        participant_ids=[
+            stored_case.employments[0].persona_id
+        ],
+        reason="Resignation",
+        notice_date="2026-09-30"
+    )
+
+    case = builder.build()
+
+    cm = CmIdOutput(
+        cases=[case],
+        corrections=[]
+    )
+
+    plan = plan_case(case)
+
+    llm = FakeLLM(fake_answers.answer)
+
+    response = write_document_text(
+        case,
+        plan,
+        llm
+    )
+
+    texts = DocumentTexts(
+        texts=[response]
+    )
+
+    result = fill_stage(cm, texts)
+
+    completed = result.cases[0]
+
+    document = next(
+        doc
+        for doc in completed.documents.values()
+        if doc.type == "termination_letter"
+    )
+
+    # The letter date matches the notice date.
+    assert document.metadata.document_date == (
+        dt.date(2026, 9, 30)
+    )
+
+    assert "30-09-2026" in document.text
+
+    # The fake answer must not use the final
+    # working day as the document date.
+    assert "31-10-2026" not in document.text
+
+    # The original termination event remains
+    # unchanged.
+    event = completed.events[document.event_id]
+
+    assert event.date == dt.date(
+        2026, 10, 31
+    )
+
+    assert event.notice_date == dt.date(
+        2026, 9, 30
+    )
+
+
+# --------------------------------------------------
+# Regression: normal document dates stay unchanged
+# --------------------------------------------------
+
+def test_appraisal_document_text_keeps_event_date(
+    stored_case
+):
+
+    cm = CmIdOutput(
+        cases=[stored_case],
+        corrections=[]
+    )
+
+    plan = plan_case(stored_case)
+
+    llm = FakeLLM(fake_answers.answer)
+
+    response = write_document_text(
+        stored_case,
+        plan,
+        llm
+    )
+
+    texts = DocumentTexts(
+        texts=[response]
+    )
+
+    result = fill_stage(cm, texts)
+
+    case = result.cases[0]
+
+    document = next(
+        doc
+        for doc in case.documents.values()
+        if doc.type == "performance_appraisal"
+    )
+
+    event = case.events[document.event_id]
+
+    assert event.date == dt.date(
+        2026, 6, 30
+    )
+
+    assert (
+        document.metadata.document_date
+        == event.date
+    )
+
+    assert "30-06-2026" in document.text
+
+    assert "{{" not in document.text
+
+    assert "}}" not in document.text
