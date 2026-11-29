@@ -4,9 +4,12 @@ Step 5 - Dates & Participants.
 
 Owner: Valentin
 
-Deterministic scheduling of career events.
+Deterministic scheduling of career events
+and enforcement of business rules.
+
 The LLM proposes content, while application
-code controls dates and employment boundaries.
+code controls dates, salaries, contract changes
+and employment boundaries.
 """
 
 from __future__ import annotations
@@ -14,8 +17,24 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 
-from .contracts import CaseOutline
+from decimal import Decimal, ROUND_HALF_EVEN
 
+from case_model import Case
+from case_model.fill import fill_text
+
+from .contracts import (
+    CaseOutline,
+    CaseContent,
+    EventContentIn,
+    PlotOutline,
+    RunConfig,
+    check_event_content,
+)
+
+
+# --------------------------------------------------
+# Configuration constants
+# --------------------------------------------------
 
 APPRAISAL_MONTH = 6
 APPRAISAL_DAY = 30
@@ -26,11 +45,26 @@ MEDICAL_CHECK_YEARS = 2
 
 ABSENCE_DAYS = 5
 
+SALARY_REVIEW_MULTIPLIER = Decimal("1.03")
+PROMOTION_MULTIPLIER = Decimal("1.08")
+
+
+# --------------------------------------------------
+# Validation errors
+# --------------------------------------------------
 
 class TimelineError(ValueError):
     """An event cannot fit inside a valid timeline."""
 
     def __init__(self, message, field="date"):
+        super().__init__(message)
+        self.field = field
+
+
+class BusinessRuleError(ValueError):
+    """A proposed event violates a business rule."""
+
+    def __init__(self, message, field):
         super().__init__(message)
         self.field = field
 
@@ -51,6 +85,27 @@ def add_years(day: dt.date, years: int) -> dt.date:
     return day.replace(
         year=year,
         day=min(day.day, last_day)
+    )
+
+
+def previous_month(day: dt.date) -> dt.date:
+    """Subtract one calendar month safely."""
+
+    if day.month == 1:
+        year = day.year - 1
+        month = 12
+    else:
+        year = day.year
+        month = day.month - 1
+
+    last_day = calendar.monthrange(
+        year, month
+    )[1]
+
+    return dt.date(
+        year,
+        month,
+        min(day.day, last_day)
     )
 
 
@@ -260,6 +315,10 @@ def schedule_dates(
     return scheduled
 
 
+# --------------------------------------------------
+# Absence rules
+# --------------------------------------------------
+
 def absence_end(
     start: dt.date,
     last_day: dt.date,
@@ -275,3 +334,330 @@ def absence_end(
         start + dt.timedelta(days=ABSENCE_DAYS),
         last_day
     )
+
+
+# --------------------------------------------------
+# Salary calculation and validation
+# --------------------------------------------------
+
+def calculate_salary(
+    current: Decimal,
+    minimum: Decimal,
+    maximum: Decimal,
+    multiplier: Decimal,
+) -> Decimal:
+    """
+    Calculate a salary increase within the
+    configured position's salary range.
+    """
+
+    if current <= 0:
+        raise BusinessRuleError(
+            "Current salary must be positive",
+            field="salary"
+        )
+
+    if minimum <= 0 or minimum > maximum:
+        raise BusinessRuleError(
+            "Invalid salary range",
+            field="salary"
+        )
+
+    if multiplier < 1:
+        raise BusinessRuleError(
+            "Salary increase cannot reduce salary",
+            field="salary"
+        )
+
+    if current > maximum:
+        raise BusinessRuleError(
+            "Current salary exceeds position maximum",
+            field="salary"
+        )
+
+    proposed = (
+        current * multiplier
+    ).quantize(
+        Decimal("0.01"),
+        rounding=ROUND_HALF_EVEN
+    )
+
+    return min(
+        maximum,
+        max(minimum, current, proposed)
+    )
+
+
+# --------------------------------------------------
+# Deterministic storyline generation
+# --------------------------------------------------
+
+def build_storyline(
+    case: Case,
+    outline: CaseOutline,
+    content: CaseContent,
+    config: RunConfig,
+) -> dict:
+    """
+    Convert planned slots and AI-generated
+    content into a deterministic storyline.
+
+    Event IDs and participant IDs will be
+    assigned later by ingest_storylines().
+    """
+
+    number = case.case_number
+
+    if (
+        outline.employee_number != number
+        or content.employee_number != number
+    ):
+        raise BusinessRuleError(
+            f"Employee {number}: mismatched storyline",
+            field="employeeNumber"
+        )
+
+    # Validate the LLM response against the plot.
+    check_event_content(
+        PlotOutline(outlines=[outline]),
+        EventContentIn(content=[content])
+    )
+
+    if len(case.employments) != 1:
+        raise BusinessRuleError(
+            f"Employee {number}: expected one employment",
+            field="employments"
+        )
+
+    job = case.employments[0]
+
+    hire = job.start_date
+    as_of = config.as_of_date
+
+    dates = schedule_dates(
+        outline,
+        hire,
+        as_of
+    )
+
+    texts = {
+        item.slot: item
+        for item in content.slots
+    }
+
+    # Current employment state.
+    salary = job.salary.amount
+    position = job.position
+    contract_type = job.contract_type
+    hours = job.hours
+
+    events = []
+
+    # Process events chronologically so that
+    # later salary changes use earlier changes.
+    ordered_slots = sorted(
+        outline.slots,
+        key=lambda slot: dates[slot.slot]
+    )
+
+    for slot in ordered_slots:
+
+        text = texts[slot.slot]
+        day = dates[slot.slot]
+
+        event = {
+            "type": slot.type,
+            "date": day.isoformat()
+        }
+
+        # ------------------------------------------
+        # Appraisal
+        # ------------------------------------------
+
+        if slot.type == "appraisal":
+
+            event["year"] = slot.year
+            event["rating"] = slot.rating
+
+            event["comment"] = fill_text(
+                case,
+                text.comment
+            )
+
+        # ------------------------------------------
+        # Training
+        # ------------------------------------------
+
+        elif slot.type == "training":
+
+            provider_exists = any(
+                org.kind == "training_provider"
+                for org in case.organisations.values()
+            )
+
+            if not provider_exists:
+                raise BusinessRuleError(
+                    f"Employee {number}: "
+                    "training provider is missing",
+                    field="trainingProvider"
+                )
+
+            event["course"] = fill_text(
+                case,
+                text.course
+            )
+
+            event["durationDays"] = (
+                slot.duration_days
+            )
+
+        # ------------------------------------------
+        # Contract changes
+        # ------------------------------------------
+
+        elif slot.type == "contract_change":
+
+            event["reason"] = fill_text(
+                case,
+                text.reason
+            )
+
+            # Annual salary review
+            if slot.change == "salary_review":
+
+                limits = config.position(
+                    job.department,
+                    position
+                )
+
+                if limits is None:
+                    raise BusinessRuleError(
+                        f"Unknown position: {position}",
+                        field="position"
+                    )
+
+                salary = calculate_salary(
+                    salary,
+                    limits.salary_min,
+                    limits.salary_max,
+                    SALARY_REVIEW_MULTIPLIER
+                )
+
+                event["newSalary"] = str(salary)
+
+            # Employee promotion
+            elif slot.change == "promotion":
+
+                limits = config.position(
+                    job.department,
+                    slot.new_position
+                )
+
+                if (
+                    limits is None
+                    or limits.is_manager_role
+                    or slot.new_position == position
+                ):
+                    raise BusinessRuleError(
+                        f"Invalid promotion position: "
+                        f"{slot.new_position}",
+                        field="newPosition"
+                    )
+
+                previous_limits = config.position(
+                    job.department,
+                    position
+                )
+
+                if (
+                    previous_limits is None
+                    or limits.salary_max
+                    <= previous_limits.salary_max
+                ):
+                    raise BusinessRuleError(
+                        "Promotion must be to a "
+                        "better-paid position",
+                        field="newPosition"
+                    )
+
+                salary = calculate_salary(
+                    salary,
+                    limits.salary_min,
+                    limits.salary_max,
+                    PROMOTION_MULTIPLIER
+                )
+
+                position = slot.new_position
+
+                event["newSalary"] = str(salary)
+                event["newPosition"] = position
+
+            # Temporary to permanent contract
+            elif slot.change == "made_permanent":
+
+                if contract_type != "Temporary":
+                    raise BusinessRuleError(
+                        "Only temporary contracts "
+                        "can become permanent",
+                        field="contractType"
+                    )
+
+                contract_type = "Permanent"
+
+                event["newContractType"] = (
+                    contract_type
+                )
+
+            # Working hours change
+            elif slot.change == "hours_change":
+
+                hours = 32.0 if hours == 40 else 40.0
+
+                event["newHours"] = hours
+
+        # ------------------------------------------
+        # Medical check
+        # ------------------------------------------
+
+        elif slot.type == "medical_check":
+
+            event["result"] = "Fit for work"
+
+        # ------------------------------------------
+        # Absence
+        # ------------------------------------------
+
+        elif slot.type == "absence":
+
+            event = {
+                "type": "absence",
+                "startDate": day.isoformat(),
+                "endDate": absence_end(
+                    day, as_of
+                ).isoformat()
+            }
+
+        # ------------------------------------------
+        # Termination
+        # ------------------------------------------
+
+        elif slot.type == "termination":
+
+            event["reason"] = slot.reason
+
+            notice = max(
+                hire,
+                previous_month(day)
+            )
+
+            event["noticeDate"] = (
+                notice.isoformat()
+            )
+
+        events.append(event)
+
+    return {
+        "employeeId": number,
+        "events": events,
+        "appraisals": []
+    }

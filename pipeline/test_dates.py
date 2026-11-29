@@ -5,27 +5,53 @@ Tests for Step 5 - Dates & Participants.
 Owner: Valentin
 
 Tests deterministic event scheduling,
-employment boundaries and invalid timelines.
+employment boundaries, business rules,
+salary calculations and storyline generation.
+
+Includes happy-flow and non-happy-flow
+tests for hallucination mitigation.
 """
 
 import datetime as dt
+import json
+
+from decimal import Decimal
+from pathlib import Path
 
 import pytest
 
-from pipeline.contracts import CaseOutline
+from case_model import Case
+from case_model.ingest import StorylinesIn
+
+from pipeline.contracts import (
+    CaseOutline,
+    CaseContent,
+)
 
 from pipeline.dates import (
     TimelineError,
+    BusinessRuleError,
     add_years,
     choose_date,
     schedule_dates,
     absence_end,
+    calculate_salary,
+    previous_month,
+    build_storyline,
 )
 
+
+# --------------------------------------------------
+# Test configuration
+# --------------------------------------------------
 
 HIRE = dt.date(2021, 3, 1)
 AS_OF = dt.date(2026, 10, 31)
 
+
+# --------------------------------------------------
+# Test fixtures and helpers
+# --------------------------------------------------
 
 def make_outline(*slots):
 
@@ -33,6 +59,31 @@ def make_outline(*slots):
         "employeeNumber": "100101",
         "slots": list(slots)
     })
+
+
+def make_content(*slots):
+
+    return CaseContent.model_validate({
+        "employeeNumber": "100101",
+        "slots": list(slots)
+    })
+
+
+@pytest.fixture
+def reference_case():
+    """Load the existing AMEXIO reference dossier."""
+
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "case_model"
+        / "reference_dossier.golden.json"
+    )
+
+    return Case.model_validate(
+        json.loads(
+            path.read_text(encoding="utf-8")
+        )
+    )
 
 
 # --------------------------------------------------
@@ -303,7 +354,7 @@ def test_termination_does_not_exceed_as_of():
 
 
 # --------------------------------------------------
-# General validation and repeatability
+# General timeline validation and repeatability
 # --------------------------------------------------
 
 def test_hire_after_as_of_is_rejected():
@@ -354,3 +405,369 @@ def test_scheduling_is_deterministic():
         HIRE <= day <= AS_OF
         for day in first.values()
     )
+
+
+# --------------------------------------------------
+# Business rules - salary calculations
+# --------------------------------------------------
+
+def test_salary_review_calculation():
+
+    result = calculate_salary(
+        Decimal("4350"),
+        Decimal("3800"),
+        Decimal("5200"),
+        Decimal("1.03")
+    )
+
+    assert result == Decimal("4480.50")
+
+
+def test_promotion_salary_calculation():
+
+    result = calculate_salary(
+        Decimal("4480.50"),
+        Decimal("4800"),
+        Decimal("6200"),
+        Decimal("1.08")
+    )
+
+    assert result == Decimal("4838.94")
+
+
+def test_salary_is_capped_at_position_maximum():
+
+    result = calculate_salary(
+        Decimal("5100"),
+        Decimal("3800"),
+        Decimal("5200"),
+        Decimal("1.03")
+    )
+
+    assert result == Decimal("5200")
+
+
+def test_salary_respects_position_minimum():
+
+    result = calculate_salary(
+        Decimal("4350"),
+        Decimal("4800"),
+        Decimal("6200"),
+        Decimal("1.08")
+    )
+
+    assert result == Decimal("4800")
+
+
+# --------------------------------------------------
+# Business rules - invalid salary inputs
+# --------------------------------------------------
+
+def test_invalid_salary_range_is_rejected():
+
+    with pytest.raises(
+        BusinessRuleError,
+        match="Invalid salary range"
+    ):
+        calculate_salary(
+            Decimal("4350"),
+            Decimal("6000"),
+            Decimal("4000"),
+            Decimal("1.03")
+        )
+
+
+def test_negative_salary_is_rejected():
+
+    with pytest.raises(
+        BusinessRuleError,
+        match="Current salary must be positive"
+    ):
+        calculate_salary(
+            Decimal("-4350"),
+            Decimal("3800"),
+            Decimal("5200"),
+            Decimal("1.03")
+        )
+
+
+def test_salary_above_maximum_is_rejected():
+
+    with pytest.raises(
+        BusinessRuleError,
+        match="Current salary exceeds"
+    ):
+        calculate_salary(
+            Decimal("6000"),
+            Decimal("3800"),
+            Decimal("5200"),
+            Decimal("1.03")
+        )
+
+
+def test_salary_reduction_is_rejected():
+
+    with pytest.raises(
+        BusinessRuleError,
+        match="cannot reduce salary"
+    ):
+        calculate_salary(
+            Decimal("4350"),
+            Decimal("3800"),
+            Decimal("5200"),
+            Decimal("0.90")
+        )
+
+
+# --------------------------------------------------
+# Notice date calculations
+# --------------------------------------------------
+
+def test_previous_month_handles_short_month():
+
+    assert previous_month(
+        dt.date(2026, 3, 31)
+    ) == dt.date(2026, 2, 28)
+
+
+def test_previous_month_handles_year_boundary():
+
+    assert previous_month(
+        dt.date(2026, 1, 31)
+    ) == dt.date(2025, 12, 31)
+
+
+# --------------------------------------------------
+# Storyline generation - salary review
+# --------------------------------------------------
+
+def test_storyline_salary_review(
+    reference_case,
+    config
+):
+
+    outline = make_outline({
+        "slot": "S01",
+        "type": "contract_change",
+        "change": "salary_review"
+    })
+
+    content = make_content({
+        "slot": "S01",
+        "summary": "Salary review.",
+        "reason": "Annual salary review."
+    })
+
+    original = reference_case.model_dump_json()
+
+    result = build_storyline(
+        reference_case,
+        outline,
+        content,
+        config
+    )
+
+    event = result["events"][0]
+
+    assert event["type"] == "contract_change"
+
+    assert Decimal(
+        event["newSalary"]
+    ) == Decimal("4480.50")
+
+    # The case model must assign event IDs later.
+    assert "id" not in event
+
+    # Check compatibility with Giulia's input schema.
+    StorylinesIn.model_validate({
+        "storylines": [result]
+    })
+
+    # Original employment facts remain unchanged.
+    assert reference_case.model_dump_json() == original
+
+
+# --------------------------------------------------
+# Storyline generation - appraisal
+# --------------------------------------------------
+
+def test_storyline_appraisal_resolves_name(
+    reference_case,
+    config
+):
+
+    outline = make_outline({
+        "slot": "S01",
+        "type": "appraisal",
+        "year": 2026,
+        "rating": "Meets expectations"
+    })
+
+    content = make_content({
+        "slot": "S01",
+        "summary": "Annual appraisal.",
+        "comment": (
+            "{{personas.P001.name}} "
+            "met the objectives."
+        )
+    })
+
+    result = build_storyline(
+        reference_case,
+        outline,
+        content,
+        config
+    )
+
+    event = result["events"][0]
+
+    assert event["date"] == "2026-06-30"
+
+    assert event["rating"] == (
+        "Meets expectations"
+    )
+
+    assert event["comment"] == (
+        "Jan de Vries met the objectives."
+    )
+
+
+# --------------------------------------------------
+# Storyline generation - training
+# --------------------------------------------------
+
+def test_storyline_training_preserves_duration(
+    reference_case,
+    config
+):
+
+    outline = make_outline({
+        "slot": "S01",
+        "type": "training",
+        "durationDays": 2
+    })
+
+    content = make_content({
+        "slot": "S01",
+        "summary": "Training event.",
+        "course": "Secure Coding"
+    })
+
+    result = build_storyline(
+        reference_case,
+        outline,
+        content,
+        config
+    )
+
+    event = result["events"][0]
+
+    assert event["course"] == "Secure Coding"
+    assert event["durationDays"] == 2
+
+    StorylinesIn.model_validate({
+        "storylines": [result]
+    })
+
+
+def test_storyline_training_without_provider_fails(
+    reference_case,
+    config
+):
+
+    # Deliberately inject a missing provider.
+    case = reference_case.model_copy(deep=True)
+
+    case.organisations = {
+        key: org
+        for key, org in case.organisations.items()
+        if org.kind != "training_provider"
+    }
+
+    outline = make_outline({
+        "slot": "S01",
+        "type": "training",
+        "durationDays": 2
+    })
+
+    content = make_content({
+        "slot": "S01",
+        "summary": "Training event.",
+        "course": "Secure Coding"
+    })
+
+    with pytest.raises(
+        BusinessRuleError,
+        match="training provider is missing"
+    ):
+        build_storyline(
+            case,
+            outline,
+            content,
+            config
+        )
+
+
+# --------------------------------------------------
+# Storyline generation - termination
+# --------------------------------------------------
+
+def test_storyline_termination_notice(
+    reference_case,
+    config
+):
+
+    outline = make_outline({
+        "slot": "S01",
+        "type": "termination",
+        "reason": "Resignation"
+    })
+
+    content = make_content({
+        "slot": "S01",
+        "summary": "Employment ends."
+    })
+
+    result = build_storyline(
+        reference_case,
+        outline,
+        content,
+        config
+    )
+
+    event = result["events"][0]
+
+    assert event["date"] == "2026-10-31"
+    assert event["noticeDate"] == "2026-09-30"
+
+    StorylinesIn.model_validate({
+        "storylines": [result]
+    })
+
+
+# --------------------------------------------------
+# Storyline generation - invalid LLM response
+# --------------------------------------------------
+
+def test_storyline_missing_slot_is_rejected(
+    reference_case,
+    config
+):
+
+    outline = make_outline({
+        "slot": "S01",
+        "type": "medical_check"
+    })
+
+    content = make_content()
+
+    with pytest.raises(
+        ValueError,
+        match="not answered"
+    ):
+        build_storyline(
+            reference_case,
+            outline,
+            content,
+            config
+        )
