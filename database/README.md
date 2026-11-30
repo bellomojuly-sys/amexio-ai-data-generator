@@ -66,6 +66,12 @@ db.kpis(conn, run_id, possible_combinations=36)                                 
 | `domain.config` replaces `attribute_list` | the whole DomainConfig as JSON (Giulia, 30 Nov) |
 | `dossier.domain_id`, `dossier.ai_fixes` | ai_fixes = the corrections CM ID returns for that employee (`db.record_corrections`) |
 
+## Export columns (decided 30 Nov, Stylianos)
+
+- `document.title` is **not stored**: the export derives it from the document type and the facts (case model: titles are derived values).
+- `restricted`, `access_group`, `data_type`, `pdf_path` are **storage-only**, written by the export. Who may see a document is an OpenText permission setting, not a fact of the dossier, so they stay out of the case model.
+- `export_package.import_errors` can only come from a test import at AMEXIO; until they run one the KPI shows `None`.
+
 ## Not done yet
 
 - **A real run:** C2 is tested on the 18 fixtures, not yet on a live 20-dossier run of the chain.
