@@ -60,7 +60,7 @@ def outline_case(case: Case, config: RunConfig, rng: random.Random) -> dict:
     for year, rating in zip(appraisal_years, ratings):
         slots.append({"type": "appraisal", "year": year, "rating": rating})
 
-    if years >= 1:
+    if years >= 1 and config.position(job.department, job.position) is not None:
         slots.append({"type": "contract_change", "change": "salary_review"})
 
     if ratings and ratings[-1] == "Exceeds expectations":
