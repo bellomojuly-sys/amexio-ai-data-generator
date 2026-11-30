@@ -116,10 +116,14 @@ The same fields repeat for each document. Values are checked against
 | # | Finding | Who | Proposed next step |
 |---|---|---|---|
 | G1 | Five derived rules have no place in the Python backend: pay day 25th, wage tax 37 % half to even, net = gross − tax, next medical check + 2 years, review period 1 Jan–30 Jun. They exist only in Robin's TypeScript demo (`generator/demo_dossier_generator/src/spec/rules.ts`). The case model README says they belong to the run configuration | Giulia, Robin | New row: rules as data in the run configuration (`RunConfig` / `rules.db`), one test per rule against the values above |
-| G2 | `organisations.ORG-03` "Occupational health service (fictional)" is printed nowhere: the case model needs it because the examiner belongs to an organisation | Giulia | Keep it (needed by the model) and mark it as a generated value, or make the examiner's organisation optional. To decide |
+| G2 | `organisations.ORG-03` "Occupational health service (fictional)" is printed nowhere: the case model needs it because the examiner belongs to an organisation | Giulia | Keep it (needed by the model) and mark it as a generated value, or make the examiner's organisation optional. **Decided 30 Nov: kept** as a generated value; no schema change |
 | G3 | Export-only values (`hr.admin`, location, version control, ACL, file names, the `update` action) are nowhere in the case model, the database or a configuration | Stylianos, Giulia | Ask Stylianos how his export builds them; proposal: one function that gives him every `import.xml` value ready (BR-00a) |
 | G4 | Document titles and descriptions are derived but their sentences live only in templates and the TS demo | Daniel, Stylianos | Same source for PDF and `import.xml` (template contract / domain configuration) |
-| G5 | The appraisal prints its manager, but EVT-004 has no `signed_by` (case model v1.2). The manager is found only as a participant with role `manager` | Giulia | Set `signed_by: P002` in the reference case when BR-09 regenerates it |
+| G5 | The appraisal prints its manager, but EVT-004 has no `signed_by` (case model v1.2). The manager is found only as a participant with role `manager` | Giulia | Set `signed_by: P002` in the reference case when BR-09 regenerates it. **30 Nov:** tried; the demo's vitest compares Robin's AMEXIO preset with this fixture (4 tests fail), so BR-09 is done with Robin after PR #14 |
+
+## Status of the gaps (30 Nov)
+
+BR-00 is closed: the sheet is complete. The gaps stay open as their own work: G1 → new row BR-00b (rules as data, with Robin); G2 decided; G3 → BR-00a (with Stylianos); G4 → GD-07 (with Daniel); G5 → BR-09 (with Robin).
 
 ## Verify
 
