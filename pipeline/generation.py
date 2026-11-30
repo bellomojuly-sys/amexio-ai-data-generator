@@ -145,7 +145,9 @@ def write_document_text(case: Case, plan: CaseDocumentPlan, llm: LLMClient) -> D
         "people": _people(case),
         "documents": [
             {**d.model_dump(by_alias=True),
-             "date": f"{{{{events.{d.event_id}.date}}}}"}
+             "date": (f"{{{{events.{d.event_id}.notice_date}}}}"
+                      if d.type == "termination_letter"
+                      else f"{{{{events.{d.event_id}.date}}}}")}
             for d in plan.documents
         ],
     }
