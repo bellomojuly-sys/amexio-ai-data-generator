@@ -47,7 +47,7 @@ CREATE TABLE dossier (
     run_id            TEXT NOT NULL REFERENCES run(run_id),
     export_id         TEXT REFERENCES export_package(export_id),
     case_number       TEXT NOT NULL,
-    domain            TEXT NOT NULL DEFAULT 'hr',          -- case model v2.0
+    domain_id         TEXT NOT NULL DEFAULT 'hr',          -- case model v2.0; in rules.db, checked by code
     employee_number   TEXT NOT NULL,                      -- pattern per domain (HR: six digits), checked by the case model
     folder_title      TEXT,
     description       TEXT,
@@ -58,6 +58,7 @@ CREATE TABLE dossier (
     validator_errors  INTEGER NOT NULL DEFAULT 0,
     case_model_ok     INTEGER NOT NULL DEFAULT 1 CHECK (case_model_ok IN (0,1)),
     attempt           INTEGER NOT NULL DEFAULT 1 CHECK (attempt >= 1),
+    ai_fixes          INTEGER NOT NULL DEFAULT 0,          -- corrections the case model made on the way in (CM ID)
     UNIQUE (run_id, case_number)
 );
 
@@ -85,7 +86,6 @@ CREATE TABLE step_log (                                 -- one line per stage or
     output_tokens   INTEGER,
     retries         INTEGER,
     cost_eur        NUMERIC,
-    ai_fixes        INTEGER NOT NULL DEFAULT 0,
     started_at      TEXT,
     CHECK (kind = 'llm' OR (model IS NULL AND input_tokens IS NULL AND output_tokens IS NULL
                             AND retries IS NULL AND cost_eur IS NULL))   -- a code stage has no tokens

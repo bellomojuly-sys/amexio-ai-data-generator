@@ -5,8 +5,10 @@
 CREATE TABLE domain (
     domain_id       TEXT PRIMARY KEY,
     name            TEXT NOT NULL,
-    oc_category     TEXT NOT NULL,          -- e.g. 'Content Server Categories:HR Document'
-    attribute_list  TEXT NOT NULL           -- JSON, checked in code
+    oc_category     TEXT NOT NULL,          -- e.g. 'Content Server Categories:HR Document' (export)
+    config          TEXT NOT NULL           -- JSON of the case model's DomainConfig: event types and their
+                                            -- fields, document types, roles, story rules, case-number pattern
+                                            -- (validated by DomainConfig in case_store.save_domain)
 );
 
 CREATE TABLE template (

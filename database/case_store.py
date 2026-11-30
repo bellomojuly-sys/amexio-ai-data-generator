@@ -17,12 +17,29 @@ What goes where:
 import json
 
 from case_model import Case
-from case_model.domain import EventBase
+from case_model.domain import DomainConfig, EventBase, get_domain
 
 import db
 
 BASE_EVENT_FIELDS = set(EventBase.model_fields)          # id, type, date, participant_ids, label, summary, signed_by
 AMEXIO_METADATA = {"employee_id", "document_type", "document_date", "confidential", "tags"}
+
+
+def save_domain(rules_conn, config, oc_category):
+    """Store a domain's configuration in rules.db, validated by the case model's DomainConfig."""
+    config = DomainConfig.model_validate(config)
+    db.insert(rules_conn, "domain", {"domain_id": config.name, "name": config.name,
+                                     "oc_category": oc_category,
+                                     "config": config.model_dump_json()})
+    rules_conn.commit()
+    return config.name
+
+
+def load_domain(rules_conn, domain_id):
+    row = rules_conn.execute("SELECT config FROM domain WHERE domain_id = ?", (domain_id,)).fetchone()
+    if row is None:
+        raise KeyError(f"Unknown domain: {domain_id}")
+    return DomainConfig.model_validate_json(row["config"])
 
 
 def case_id_of(run_id, case_number):
@@ -40,7 +57,7 @@ def save_case_db(conn, case, run_id, attempt=1):
     try:
         db.insert(conn, "dossier", {
             "case_id": cid, "run_id": run_id, "case_number": data["case_number"],
-            "domain": case.domain, "employee_number": data["dossier"]["employee_number"],
+            "domain_id": case.domain, "employee_number": data["dossier"]["employee_number"],
             "folder_title": data["dossier"].get("folder_title"),
             "description": data["dossier"].get("description"),
             "facts": json.dumps(data["facts"]) if data.get("facts") is not None else None,
@@ -129,7 +146,7 @@ def load_case_db(conn, case_id):
                          "tags": json.loads(r["tags"]),
                          **json.loads(r["metadata_extra"] or "{}")}}
     return Case.model_validate({
-        "case_number": head["case_number"], "domain": head["domain"],
+        "case_number": head["case_number"], "domain": head["domain_id"],
         "facts": json.loads(head["facts"]) if head["facts"] else None,
         "dossier": _drop_none({"employee_number": head["employee_number"],
                                "folder_title": head["folder_title"],
