@@ -92,12 +92,10 @@ def insert(conn, table, row):
 
 # ---------- pipeline helpers (the only way the app writes run state) ----------
 
-# Stages of the pipeline contract (pipeline/chain.py STAGES, 25 Nov), plus the two steps of
-# the system design that are not in the chain yet. Checked here, not with a CHECK, because the
+# Steps 1-9 of the pipeline contract §3, by the names the trace writes (pipeline/chain.py). Checked here, not with a CHECK, because the
 # list will grow and changing a CHECK in SQLite means rebuilding the table.
 STAGES = ("personas", "cm_id", "plot", "event_content", "dates_participants",
-          "document_plan", "document_text", "fill",
-          "validate", "export")
+          "document_plan", "document_text", "fill", "export")
 
 
 def _now():
@@ -141,7 +139,7 @@ def set_run_status(conn, run_id, status, docs_made=None):
     conn.commit()
 
 
-def log_step(conn, trace, case_id=None, ai_fixes=0):
+def log_step(conn, trace, case_id=None):
     """Store one TraceLine (pipeline contract §8) as a step_log row. ``trace`` is a dict."""
     if trace["stage"] not in STAGES:
         raise ValueError(f"Unknown stage {trace['stage']!r}; known: {', '.join(STAGES)}")
@@ -152,8 +150,22 @@ def log_step(conn, trace, case_id=None, ai_fixes=0):
         "error": trace.get("error"), "ms": trace.get("ms"), "model": trace.get("model"),
         "input_tokens": trace.get("input_tokens"), "output_tokens": trace.get("output_tokens"),
         "retries": trace.get("retries"), "cost_eur": trace.get("cost_eur"),
-        "ai_fixes": ai_fixes, "started_at": trace.get("started_at") or _now()})
+        "started_at": trace.get("started_at") or _now()})
     conn.commit()
+
+
+def record_corrections(conn, run_id, corrections):
+    """AI fixes per dossier = the corrections CM ID returns (RunResult.corrections). Each one names
+    its employee, so it is counted on that dossier. ``corrections`` are dicts or Correction objects."""
+    counts = {}
+    for c in corrections:
+        emp = c["employee_id"] if isinstance(c, dict) else c.employee_id
+        counts[emp] = counts.get(emp, 0) + 1
+    for emp, n in counts.items():
+        conn.execute("UPDATE dossier SET ai_fixes = ? WHERE run_id = ? AND employee_number = ?",
+                     (n, run_id, emp))
+    conn.commit()
+    return counts
 
 
 DOSSIER_STATUSES = ("generated", "flagged", "approved", "rejected", "exported")
@@ -237,7 +249,7 @@ def kpis(conn, run_id, possible_combinations=None):
     return {
         "pass_rate": _ratio(_one(conn, "SELECT COUNT(*) FROM dossier WHERE run_id = ? "
                                        "AND validator_errors = 0 AND case_model_ok = 1", a), dossiers),
-        "ai_fixes_per_dossier": (_one(conn, "SELECT COALESCE(SUM(ai_fixes), 0) FROM step_log "
+        "ai_fixes_per_dossier": (_one(conn, "SELECT COALESCE(SUM(ai_fixes), 0) FROM dossier "
                                             "WHERE run_id = ?", a) / dossiers) if dossiers else None,
         "step_success_rate": per_stage,
         "variety_covered": _ratio(combos, possible_combinations) if possible_combinations else None,

@@ -46,7 +46,7 @@ case = db.init("case")
 check("C1 both databases created with no configuration", True)
 
 # ---------- a minimal valid dossier ----------
-db.insert(rules, "domain", {"domain_id": "HR", "name": "HR", "oc_category": "Content Server Categories:HR Document", "attribute_list": "[]"})
+db.insert(rules, "domain", {"domain_id": "HR", "name": "HR", "oc_category": "Content Server Categories:HR Document", "config": "{}"})
 db.insert(rules, "template", {"template_id": "T-HR-1", "domain_id": "HR", "version": 1, "written_by": "ai", "created_at": "2026-11-24"})
 rules.commit()
 
@@ -140,7 +140,8 @@ for i, num in enumerate(("200001", "200002")):
         db.insert(case, "document_participant", {"case_id": cid, "document_id": d, "persona_id": "P001", "position": 0})
 case.commit()
 db.log_step(case, {"run_id": k_run, "stage": "personas", "kind": "llm", "ok": True, "ms": 900, "model": "m",
-                   "input_tokens": 300, "output_tokens": 100, "retries": 1, "cost_eur": 0.02}, ai_fixes=3)
+                   "input_tokens": 300, "output_tokens": 100, "retries": 1, "cost_eur": 0.02})
+db.record_corrections(case, k_run, [{"employee_id": "200001", "step": "employees", "message": "x"}] * 3)
 db.log_step(case, {"run_id": k_run, "stage": "document_text", "kind": "llm", "ok": False, "ms": 900, "model": "m",
                    "input_tokens": 0, "output_tokens": 0, "retries": 1, "cost_eur": 0.0, "error": "timeout"})
 db.log_step(case, {"run_id": k_run, "stage": "plot", "kind": "code", "ok": True, "ms": 5})

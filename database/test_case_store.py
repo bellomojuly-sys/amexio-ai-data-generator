@@ -22,7 +22,8 @@ except ImportError as e:
     sys.exit(f"SKIP: case_model not found under {REPO} ({e}). Set AMEXIO_REPO to the repo root.")
 
 import db  # noqa: E402
-from case_store import load_case_db, save_case_db  # noqa: E402
+from case_store import load_case_db, load_domain, save_case_db, save_domain  # noqa: E402
+from case_model.domain import get_domain  # noqa: E402
 
 results = []
 
@@ -77,6 +78,12 @@ raw["events"][event_id]["signed_by"] = raw["events"][event_id]["participant_ids"
 signed = Case.model_validate(raw)
 check("C2 an event's signer (signed_by) round-trips",
       load_case_db(conn, save_case_db(conn, signed, new_approved_run())) == signed)
+
+# the domain configuration (event types, document types, roles, rules) round-trips through rules.db
+rules = db.init("rules")
+save_domain(rules, get_domain("hr"), "Content Server Categories:HR Document")
+check("domain config (DomainConfig) of HR round-trips through rules.db",
+      load_domain(rules, "hr") == get_domain("hr"))
 
 # a failed save leaves nothing behind
 first = load_case(folders[0])
