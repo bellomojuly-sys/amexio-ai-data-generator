@@ -167,13 +167,14 @@ CREATE TABLE document (
     text           TEXT,                                -- optional: derived from the facts (D3b)
     document_date  TEXT NOT NULL,
     confidential   INTEGER NOT NULL CHECK (confidential IN (0,1)),
-    -- export-only (not case facts): OpenText permissions and the written PDF
-    restricted     INTEGER NOT NULL DEFAULT 0 CHECK (restricted IN (0,1)),
-    access_group   TEXT,
     tags           TEXT NOT NULL DEFAULT '[]',          -- JSON array, order kept
     metadata_extra TEXT,                                -- JSON: the domain's own metadata fields (v2.1)
+    -- storage-only, written by export (not case facts; decision 30 Nov). The title is not stored:
+    -- the export derives it from the type and the facts, like every other derived value.
+    restricted     INTEGER NOT NULL DEFAULT 0 CHECK (restricted IN (0,1)),   -- OpenText permission
+    access_group   TEXT,                                                     -- OpenText permission
     data_type      TEXT NOT NULL DEFAULT 'SYNTHETIC' CHECK (data_type = 'SYNTHETIC'),
-    pdf_path       TEXT,                                -- written by export
+    pdf_path       TEXT,
     PRIMARY KEY (case_id, document_id),
     FOREIGN KEY (case_id, event_id) REFERENCES event(case_id, event_id),
     CHECK (restricted = 0 OR access_group IS NOT NULL)
