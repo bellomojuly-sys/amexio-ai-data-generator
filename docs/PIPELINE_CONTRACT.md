@@ -365,7 +365,7 @@ For 10 employees: 13 calls, at most 26 with retries.
 | 1 Personas, 4 Event content, 7 Document text | `pipeline/generation.py` | reference version on the contract's signatures; Robin replaces the bodies |
 | 2 CM ID | `pipeline/cm_id.py` | done |
 | 3 Plot | `pipeline/plot.py` | done (no termination: see §10) |
-| 5 Dates & participants, 8 Fill | `pipeline/valentin_stubs.py` | stubs with the right shapes; Valentin replaces them |
+| 5 Dates & participants, 8 Fill | `pipeline/participants.py`, `pipeline/dates.py`, `pipeline/fill.py`, `pipeline/document_records.py` | Implemented and integrated; tested with FakeLLM |
 | 6 Document plan | `pipeline/document_plan.py` | done |
 | Chain, trace, error shape | `pipeline/chain.py` | done; `run_chain(request)` runs offline with `options.fake_llm` |
 

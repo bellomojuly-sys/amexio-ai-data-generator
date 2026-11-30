@@ -36,10 +36,10 @@ commit a key: CI runs gitleaks on every push.
 | 2 | CM ID | Giulia | `cm_id.py` | done |
 | 3 | Plot | Giulia | `plot.py` → `PlotOutline` | done, rechecked against §5 (H3) |
 | 4 | Event content (LLM) | Robin | `generation.py` `write_event_content` | reference version |
-| **5** | **Dates & participants** | **Valentin** | `valentin_stubs.py` `dates_and_participants_stub` | **stub** |
+| **5** | **Dates & participants** | **Valentin** | `participants.py` `dates_and_participants` | **implemented** |
 | 6 | Document plan | Giulia | `document_plan.py` | done |
 | 7 | Document text (LLM) | Robin | `generation.py` `write_document_text` | reference version |
-| **8** | **Fill** | **Valentin** | `valentin_stubs.py` `fill_stub` | **stub** |
+| **8** | **Fill** | **Valentin** | `fill.py` `fill_stage` | **implemented** |
 
 `chain.py` calls the steps in this order (`STAGES`). A step that returns the
 wrong type stops the run with `ChainError` naming the step.
