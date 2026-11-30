@@ -62,7 +62,7 @@ have their own prefix (BE-), as the bridge has BR-.
 | Where the code is | Team repo [bellomojuly-sys/amexio-ai-data-generator](https://github.com/bellomojuly-sys/amexio-ai-data-generator), `main` (`c21ca59`, 30 Nov): case model **v2.2** (PR #15), BR-00 fact sheet (PR #18), Stylianos' database `database/` (PR #17), Valentin's steps 5 and 8 (PR #16), the backend, Daniel's `MockToTemplate`. `python3 -m pytest` 542 passed, demo vitest 60 passed. Still open: Robin's PR #14 (`Demo-Generator`). Remote tags: `v1`, `v1.1`, `backend-v0.1`, `demo-2026-10-30` |
 | Where backend code goes | Team repo, folder `pipeline/` (confirmed in BE-01) |
 | **Active** | (1) **DB-03** — wire `run_chain` to Stylianos' database (`new_run`, `log_step`): the only open row that is Giulia's alone. (2) **BE-17b** — integration trial with Daniel and Robin on `main`; before it: Valentin's BE-17c fix, Robin's PR #14 (flaky `ms` test, conflict in `generation.py`), Daniel's PR from `MockToTemplate`. Done 30 Nov: BR-00, H6, AX-067, DB-01, DB-02 (Stylianos) |
-| Then | DB-05 with Mike (dashboard on real runs) → DB-04 (`RunConfig` in `rules.db`) → Review 3 (~18 Dec). With teammates: BR-09 and BR-00b (Robin), BR-00a (Stylianos, export contract v2 = PR #19), GD-05 rest, GD-06, GD-07 (Daniel). Case-model edge cases left: AX-066, AX-068, AX-062. Block C (Jan): AX-071, AX-075 freeze 15 Jan, AX-077, AX-079 |
+| Then | DB-05 with Mike (dashboard on real runs) → BE-17b integration trial → **then M12/M13** (AX-062, AX-066, AX-068, AX-064, AX-063, AX-061, AX-065; decided 30 Nov: after the general integration) → DB-04 (`RunConfig` in `rules.db`) → Review 3 (~18 Dec). With teammates: BR-09 and BR-00b (Robin), BR-00a (Stylianos, export contract v2 = PR #19), GD-05 rest, GD-06, GD-07 (Daniel). Block C (Jan): AX-071, AX-075 freeze 15 Jan, AX-077, AX-079 |
 | Study objectives now | A-I (backend stages). B1 and BE-07a were built without the study cycle: F3, F8 and A-I need Teoria → Prova, and every 🔶 row needs Giulia's explanation before ✅. Still open: ripasso F2, A-A |
 | Notion | Aligned on 30 Nov (tasks: AMX-05 Done, BR-09 created; roadmap page Status block) |
 
@@ -419,7 +419,9 @@ Closes: first part of FR-CFG-07, DR-11.
 
 **Gate M10:** the first domain is configuration, not code.
 
-### M12 — Volume · study: A-G, F6 · to decide 24 Nov: one 100-case test after the database?
+### M12 — Volume · study: A-G, F6 · **kept, after the general integration** (decided 30 Nov)
+
+Decided 30 Nov by Giulia: M12 and the open rows of M13 stay, and come **after** the general integration (DB-03, DB-05, BE-17b), so they run on the real chain and the real database. Order: AX-062, AX-066, AX-068, then AX-064 (times on Stylianos' database), AX-063 (with Mike, real batch after BE-11), AX-061 (check `RunConfig.employee_count` covers it), AX-065 (with Mike's dashboard, DB-05).
 
 Closes: FR-CFG-02, supports BR-08 (requirement).
 
@@ -433,7 +435,7 @@ Closes: FR-CFG-02, supports BR-08 (requirement).
 
 **Gate M12:** the case model holds a batch of 100 dossiers.
 
-### M13 — Edge cases · study: A-G, F5
+### M13 — Edge cases · study: A-G, F5 · open rows after the general integration (decided 30 Nov)
 
 | ID | Build | Output | Verify | Status |
 |---|---|---|---|---|
