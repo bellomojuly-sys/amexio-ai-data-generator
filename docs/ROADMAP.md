@@ -58,13 +58,13 @@ have their own prefix (BE-), as the bridge has BR-.
 | Field | Value |
 |---|---|
 | Completed | M00–M03 (AX-001 → AX-020, plus AX-018a), closed 21 Oct. M03b partly: the handoff sprint (BR-02 … BR-08, BR-10, BR-11, BR-13), Robin's R1–R6, BR-12 (README; tag `v1.1` not on the remote yet), BR-14 (locally) and BR-15. **B1 (BE-01 → BE-06), BE-07, AX-021, AX-022** closed 5 Nov |
-| Built, not closed (🔶) | None. 24 Nov: Giulia closed the backend rows BE-07a … BE-19 by decision (code on `main`, CI green, explanation waived) and confirmed the BE-12 Decision Log. Still open with teammates: BE-11 (real model, Robin), BE-17/BE-18 (Valentin's real steps). Study objective A-I: Prova still open |
-| Where the code is | Team repo [bellomojuly-sys/amexio-ai-data-generator](https://github.com/bellomojuly-sys/amexio-ai-data-generator), `main` (`929749b`, 25 Nov): case model v2.1 + GD-05 (PRs #10–#13), the real backend (BE-07a, eight steps), H2, H3, Daniel's `MockToTemplate`. **Case model v2.2 (AX-070a) on branch `claude/confident-clarke-ck1jjh`, PR [#15](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/15) open — build on it.** Robin's PR from `Demo-Generator` (Python LLM steps, demo v2) open; green with v2.2 (545 tests). Remote tags: `v1` → `cf5f963`, `demo-2026-10-30`; `v1.1` → `1c8dca1`, `backend-v0.1` → `737bbba` (pushed 24 Nov). This repo's `case_model/` is an older copy (v1); do not build on it |
+| Built, not closed (🔶) | GD-05 second part (waits for Daniel's configuration); BE-17 (Valentin's step 5, merged 30 Nov, closes in BE-17b). Open with teammates: BE-11 and BR-09 (Robin, PR #14: one demo test fails also on his branch), BR-00a (Stylianos), DB-03 (Mike, Stylianos), GD-07 (Daniel). Study objective A-I: Prova still open |
+| Where the code is | Team repo [bellomojuly-sys/amexio-ai-data-generator](https://github.com/bellomojuly-sys/amexio-ai-data-generator), `main` (`c21ca59`, 30 Nov): case model **v2.2** (PR #15), BR-00 fact sheet (PR #18), Stylianos' database `database/` (PR #17), Valentin's steps 5 and 8 (PR #16), the backend, Daniel's `MockToTemplate`. `python3 -m pytest` 542 passed, demo vitest 60 passed. Still open: Robin's PR #14 (`Demo-Generator`). Remote tags: `v1`, `v1.1`, `backend-v0.1`, `demo-2026-10-30` |
 | Where backend code goes | Team repo, folder `pipeline/` (confirmed in BE-01) |
-| **Active** | **BE-17b — integration trial (week of 30 Nov)** with Daniel's studio and Robin's demo on case model v2.2; before it, Daniel and Robin fix review points 1–4 (message sent 25 Nov). Alongside — Block A: BR-00 and BR-09 (need AMEXIO's mock files from Giulia); then block A2 (any domain, GD-01 … GD-07), started 24 Nov. Done 24 Nov: H4, M04, AX-069, AX-070, BR-16 (PR #10 merged, `main` = `1e20cd2`), BR-01. Done 25 Nov: GD-01 … GD-04b, GD-05 first part, AX-070a (case model v2.2) |
-| Then | Re-plan of 24 Nov (Part B): **A** case model finished (H4, BR-00, BR-09, BR-01, M04, AX-069, AX-070, AX-021a) → **B** database (DB-01 … DB-04) → **C** interface (M08, M14, M15). Also: explain BE-08 … BE-19; BE-11 with Robin; BE-17/BE-18 with Valentin |
+| **Active** | (1) **DB-03** — wire `run_chain` to Stylianos' database (`new_run`, `log_step`): the only open row that is Giulia's alone. (2) **BE-17b** — integration trial with Daniel and Robin on `main`; before it: Valentin's BE-17c fix, Robin's PR #14 (flaky `ms` test, conflict in `generation.py`), Daniel's PR from `MockToTemplate`. Done 30 Nov: BR-00, H6, AX-067, DB-01, DB-02 (Stylianos) |
+| Then | DB-05 with Mike (dashboard on real runs) → DB-04 (`RunConfig` in `rules.db`) → Review 3 (~18 Dec). With teammates: BR-09 and BR-00b (Robin), BR-00a (Stylianos, export contract v2 = PR #19), GD-05 rest, GD-06, GD-07 (Daniel). Case-model edge cases left: AX-066, AX-068, AX-062. Block C (Jan): AX-071, AX-075 freeze 15 Jan, AX-077, AX-079 |
 | Study objectives now | A-I (backend stages). B1 and BE-07a were built without the study cycle: F3, F8 and A-I need Teoria → Prova, and every 🔶 row needs Giulia's explanation before ✅. Still open: ripasso F2, A-A |
-| Notion | Aligned on 20 Nov. Notion tasks AMX-01 … AMX-19 (created 19 Nov) are mapped below (H-rows and "Notion task" notes) |
+| Notion | Aligned on 30 Nov (tasks: AMX-05 Done, BR-09 created; roadmap page Status block) |
 
 ## Calendar
 
@@ -76,7 +76,7 @@ have their own prefix (BE-), as the bridge has BR-.
 | S4 | 12–13 | 16–27 Nov | Handover to Valentin (H1–H6); re-plan of 24 Nov; start of block A | Backend on `main`; Valentin starts steps 5 and 8 |
 | S5 | 14–16 | 30 Nov–18 Dec | Block A (end), block B database, BE-11 | **Review 3 (~18 Dec):** case model finished; cases, runs and config in the database |
 | — | — | 21 Dec–1 Jan | Christmas break | |
-| S6 | 17–18 | 4–15 Jan | Block C: M08 (read-only preview), M14, M15 | Preview of a dossier, usability test, **code freeze**, guide, report sections, demo script |
+| S6 | 17–18 | 4–15 Jan | Block C: freeze and handover (AX-071, AX-075, AX-077, AX-079) | **Code freeze**, report section, demo script |
 | Buffer | 19–20 | 18–29 Jan | — | Only fixes and final submission |
 
 Target dates in Part A (to be placed in the calendar): BR-12, BR-16 Wed 28 Oct ·
@@ -156,11 +156,13 @@ Robin's reply in `docs/HANDOFF_GIULIA.md`. BR-12 and BR-16 are in Part A
 
 | ID | Build | Verify | Status |
 |---|---|---|---|
-| BR-00 | Fact sheet of AMEXIO's 100101: every value printed in the 5 PDFs and in `import.xml`, with its source and the case field or rule that holds it | Every row names a file and a case field or rule | ⬜ Part B |
+| BR-00 | Fact sheet of AMEXIO's 100101: every value printed in the 5 PDFs and in `import.xml`, with its source and the case field or rule that holds it | Every row names a file and a case field or rule | ✅ 30 Nov · `b11e6f5`, team PR [#18](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/18) · `docs/BR-00_FACT_SHEET.md`; G2 decided (ORG-03 kept as a generated value); G1 → BR-00b, G3 → BR-00a, G4 → GD-07, G5 → BR-09 |
 | BR-01 | Decisions D1–D9 of the bridge plan written as Decision Logs (D1–D4 decided 24 Oct, D5–D9 confirmed by Robin) | Each has a reason and a rejected alternative | ✅ 24 Nov · `docs/decisions/BR-01-bridge-decisions.md` (D8 superseded by BE-01, D9 replaced by BE-12) |
 | BR-02, BR-03 | = AX-011a/b: strict ID regexes; `Case` checks every ID's pattern | `"P001\n"` fails; a loaded case with persona id `"banana"` fails | ✅ 24 Oct |
 | BR-04 … BR-08 | Closed value sets, typed events, event rules, manager/examiner/provider as parts of the case, documents v1.1 | One deliberate break per rule fails the right test | ✅ 24 Oct · PR #1 |
-| BR-09 | Reference dossier 100101 rebuilt through ingest; golden regenerated | Golden test green | ✅ provisional · confirm every value against BR-00 in Part B |
+| BR-09 | Reference dossier 100101 rebuilt through ingest; golden regenerated | Golden test green | ✅ provisional · 30 Nov: `signed_by: P002` on EVT-004 (G5) breaks 4 tests of Robin's demo (his AMEXIO preset must emit it too): do it with Robin after his PR #14 |
+| BR-00a | *Inserted 30 Nov (G3).* With Stylianos: one function that gives the export every `import.xml` value ready (`hr.admin`, location, version control, ACL, file names, `update` action) | Every value of BR-00 §7–8 comes from it | ⬜ with Stylianos |
+| BR-00b | *Inserted 30 Nov (G1).* With Robin: the five derived rules (pay day 25th, wage tax 37 % half to even, net, next medical check + 2 years, review period) as data in the run configuration | One test per rule against AMEXIO's numbers (1610, 2740, 14-04-2028, 01-01-2026 – 30-06-2026) | ⬜ with Robin |
 | BR-10, BR-11 | JSON Schemas committed; fixtures test with `load_case` in CI | A broken fixture fails | ✅ 24 Oct · PR #1 |
 | BR-12 | Contract v1.1: README status line updated (it still says "on branch"), tag `v1.1` on `main` | Tag exists on `main` | ✅ README 16 Nov (`41c43a4`); tag `v1.1` → `1c8dca1` pushed 24 Nov |
 | BR-13 | Handover note to Robin (`docs/HANDOFF_ROBIN.md`) | Robin starts R1–R3 without questions | ✅ 24 Oct |
@@ -234,11 +236,12 @@ Closes: first part of FR-CM-01. Supports FR-GEN-04.
 
 | ID | Build | Output | Verify | Status |
 |---|---|---|---|---|
-| BE-17 | With Valentin: his dated, staffed events go back into the case through `ingest_storylines` | Events with IDs | Every event loads with `load_case`; an unknown `employeeId` is refused | ⬜ = Notion AMX-13 · Valentin's step 5 (stub in `valentin_stubs.py`) |
-| BE-18 | Full run: Daniel's input → four stages → filled documents for 100101 (Valentin's Fill stage uses AX-022) | End-to-end run | The result's facts equal the reference facts (as in BR-15) | ⬜ = Notion AMX-13 (fake run of all eight steps exists: `test_chain.py`) |
+| BE-17 | With Valentin: his dated, staffed events go back into the case through `ingest_storylines` | Events with IDs | Every event loads with `load_case`; an unknown `employeeId` is refused | 🔶 30 Nov · Valentin's step 5 merged, PR [#16](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/16) (`c21ca59`), 542 tests green on `main`; closes in the integration trial BE-17b · = Notion AMX-13 |
+| BE-18 | Full run: Daniel's input → four stages → filled documents for 100101 (Valentin's Fill stage uses AX-022) | End-to-end run | The result's facts equal the reference facts (as in BR-15) | ⬜ · Valentin's Fill (step 8) merged with PR #16; the full run with the real model waits for BE-11 · = Notion AMX-13 |
 | BE-19 | A run ID and one trace line per stage | Trace | The run can be reconstructed from the trace alone | ✅ 24 Nov · closed by Giulia's decision (code on `main` since PR #9, CI green; explanation waived) · `80daca8` · `TraceLine` per code step and per LLM call, `run_id` |
 | BE-20 | Contract version and tag `backend-v0.1`; README updated | Tag + README | CI green on `main` | ✅ 24 Nov · tag `backend-v0.1` → `737bbba`, CI green on `main` |
 | BE-17b | *Inserted 25 Nov.* Integration trial (week of 30 Nov): Daniel's studio → Robin's demo chain → case model v2.2 → export ZIP, with Daniel and Robin. Before it: their review points 1–4 fixed (studio export keeps the placeholders, one font embed, flaky demo test, name check) | Trial run + list of breaks | The ZIP's cases load with `load_case`; every placeholder in the exported templates fills; each break found has an owner | ⬜ |
+| BE-17c | *Inserted 30 Nov (review of PR #16).* With Valentin: step 5 keeps placeholders in event texts; only Fill (step 8) resolves them. On `main` `pipeline/dates.py` (l. 482, 505, 520) runs `fill_text` on `comment`, `course`, `reason`, so real names reach step 7 and the case | Fix PR by Valentin | Event texts in the case after step 5 still hold `{{…}}`; Robin's prompt test (no persona name in the step 7 prompt) green with PR #14 | ⬜ message sent 30 Nov |
 
 **Gate B4 (Review 2):** the backend chain produces the reference dossier from
 an input. **End of Part A**: from here on, nobody waits for my module.
@@ -261,7 +264,7 @@ rows hand the backend over so that he builds on `main`, not on a branch.
 | H3 | Plot recheck against contract v1.1 §5 before Valentin takes the outline | Checks | One deliberate break per §5 rule fails the right test | AMX-03 | ✅ 20 Nov · `b17f7cf`, `501f83a` · 32 breaks (19 contract, 13 plot), each fails the test named after its rule; 18 tests added (before: 10 rules broke with no failing test). Evidence `docs/evidence/H3_PLOT_RECHECK.md` |
 | H4 | Case model v1.2: `signed_by` on events (answers BR-16 Q1) | Schema v1.2 | An appraisal signed by an unknown persona fails; group agreement recorded | AMX-04 | ✅ 24 Nov · `880b145` (PR #10, merged `1e20cd2`) · `test_signed_by.py`, 7 tests; v1.1 cases save byte for byte as before |
 | H5 | `docs/HANDOFF_BACKEND.md` rewritten for contract v1.1 (steps 5 and 8 for Valentin); tags `v1.1` and `backend-v0.1` pushed | Handover note + tags | Valentin starts step 5 without questions | AMX-06 | ✅ 24 Nov · note on `main` (`39336b4`); tags `v1.1` → `1c8dca1` and `backend-v0.1` → `737bbba` pushed by Giulia |
-| H6 | Message to the team: handover to Valentin | Message | Valentin confirms his row in contract §11 | AMX-05 | ⬜ |
+| H6 | Message to the team: handover to Valentin | Message | Valentin confirms his row in contract §11 | AMX-05 | ✅ 30 Nov · handover done: Valentin built steps 5 and 8 (PR [#16](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/16)), reviewed 30 Nov |
 
 Notion tasks for after the handover (not yet roadmap rows, to place in Part B):
 AMX-07 … AMX-10 (database `case.db`/`rules.db`, see `DB_SCHEMA_CHANGES.md`, with
@@ -286,7 +289,7 @@ model.
 |---|---|---|---|
 | **A · Case model finished** | H4 (case model v1.2), BR-00, BR-09, BR-01, M04 (AX-023–025), AX-069, AX-070, AX-021a | 24 Nov → first week of S5 | The backend calls the case model and every invalid LLM proposal is refused with the entity and the field |
 | **B · Database** | DB-01 … DB-04 (= Notion AMX-07 … AMX-10), replaces M06 | S5 | `load_case_db(save_case_db(case)) == case` for 100101 and a 10-case run; a run reloads by its `run_id` |
-| **C · Interface** | M08 (read-only preview), then M14, M15 | S6 | A person reads the whole dossier 100101 on screen; code freeze 15 Jan |
+| **C · Freeze and handover** | AX-071, AX-075 (M14); AX-077, AX-079 (M15). The preview (M08) moved to Daniel on 24 Nov | S6 | Code freeze 15 Jan; someone else runs the backend, the case model and the database without me |
 
 Dropped or superseded (rows kept, marked ✂, IDs not reused): **M05**
 (propagation) and **M09** (edits from the preview), by the team rule above
@@ -314,22 +317,29 @@ new version: case model **v2.0**, pipeline contract **v1.2**, template contract
 | GD-04 | Lookup, fill, storage and JSON Schemas per domain (HR schema stays the demo's types) | Schemas per domain | Robin's demo typecheck and vitest green; the second domain round-trips through save/load and fill | ✅ 24 Nov · `b82c15d`, PR [#11](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/11) merged (`d0e5abb`) · save/load, fill, schemas per domain; demo typecheck + vitest green |
 | GD-04b | Case facts (`case.facts`), domain metadata, `Employment` only where the domain uses it, organisation kinds; field `min`/`max`/`currency`; generator of fact values (AX-021a "fact") | Case model v2.1, `facts.py` | A required fact missing, out of its bounds or in another currency is refused; same seed, same facts; HR files unchanged | ✅ 25 Nov · `c48502b`, PR [#12](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/12) merged (`7b36a41`) · `test_facts.py`, 29 tests |
 | GD-05 | Generic ingest: any domain's JSON without IDs in, cases out; Daniel's configuration verified and filled | Ingest v2 | Daniel's export of a non-HR mock validates; an ID in the input is refused | 🔶 25 Nov · first part ✅ `f7a4a05`, PR [#13](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/13) merged (`929749b`): `ingest_cases` for any domain (`test_ingest_any.py`, 23 tests); Daniel's configuration → `DomainConfig` waits for the team's answer on event types |
-| AX-070a | *Inserted 25 Nov.* Case model v2.2: the ten gaps of the 25 Nov code review (whole record printed by `fill_text`, `case_number` unchecked, hours and salaries ≤ 0, two employments per persona, notice date after the last working day, format crash in `fill_text`, decimal integer bounds, generator out of its bounds, bare `KeyError`) | Case model v2.2, domain contract 1.2, Decision Log | `test_v22_rules.py` (48 tests: accepted case + each refusal); three rules broken on purpose, the right test fails; Robin's branch green with v2.2 | ✅ 25 Nov · `dde1fc3`, PR [#15](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/15) open · DL `docs/decisions/AX-070a-case-model-v2.2.md` · team confirms the contract |
+| AX-070a | *Inserted 25 Nov.* Case model v2.2: the ten gaps of the 25 Nov code review (whole record printed by `fill_text`, `case_number` unchecked, hours and salaries ≤ 0, two employments per persona, notice date after the last working day, format crash in `fill_text`, decimal integer bounds, generator out of its bounds, bare `KeyError`) | Case model v2.2, domain contract 1.2, Decision Log | `test_v22_rules.py` (48 tests: accepted case + each refusal); three rules broken on purpose, the right test fails; Robin's branch green with v2.2 | ✅ 30 Nov · team confirmed contract v2.2; PR [#15](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/15) merged (`f84be7d`) · `test_v22_rules.py`; Decision Log `docs/decisions/AX-070a-case-model-v2.2.md` |
 | GD-06 | Pipeline contract v1.2: `RunConfig` names its domain; Plot and Event content take types and text fields from the configuration (with Robin, Valentin) | Contract v1.2 + code | The fake-LLM chain runs for HR and for the second domain | ⬜ |
 | GD-07 | Template contract v0.3: `documentType` from the domain configuration (with Daniel) | Contract v0.3 | A template of a second-domain document is accepted; an unknown type is refused | ⬜ |
 
 **Gate A2:** a second domain goes from configuration to validated, filled cases with its own timeline; HR is unchanged.
 
-### Block B — Database (= Notion AMX-07 … AMX-10) · study: F4, A-D
+### Block B — Database integration (= Notion AMX-07 … AMX-10) · study: F4, F6, A-D · re-planned 30 Nov
+
+Since 30 Nov **Stylianos builds the database**: `database/` (SQLite `case.db` +
+`rules.db`, save/load a `Case`, `new_run`, `log_step`, `kpis()`) is on `main`
+(PR #17). **Mike's monitoring dashboard** reads from it. My part is no longer to
+write the database: it is to **connect** the backend (`run_chain`) to it (DB-03)
+and, with Mike, the database to his dashboard (DB-05).
 
 | ID | Build | Output | Verify | Notion | Status |
 |---|---|---|---|---|---|
-| DB-01 | `docs/DB_SCHEMA_CHANGES.md` from proposed to accepted (`case.db` + `rules.db`, SQLite, composite keys with `case_id`) | Agreed schema | The team agrees; the two open questions (§6) are answered | AMX-07 | ⬜ |
-| DB-02 | `save_case_db` / `load_case_db` on `case.db` | Two functions | `load_case_db(save_case_db(case)) == case` for 100101 and a 10-case run | AMX-08 | ⬜ |
-| DB-03 | With Mike: `run_chain` saves runs, cases and trace in `case.db` | Run in the database | A run reloads from the database by its `run_id` | AMX-09 | ⬜ |
+| DB-01 | `docs/DB_SCHEMA_CHANGES.md` from proposed to accepted (`case.db` + `rules.db`, SQLite, composite keys with `case_id`) | Agreed schema | The team agrees; the two open questions (§6) are answered | AMX-07 | ✅ 30 Nov · schema merged with PR #17 (`551e6a2`); open question answered: the case model is the only validator (Decision Log `docs/decisions/DB-01-validation-in-case-model.md`). Follow-up for Stylianos: `employment.contract_type` still has an HR CHECK |
+| DB-02 | `save_case_db` / `load_case_db` on `case.db` | Two functions | `load_case_db(save_case_db(case)) == case` for 100101 and a 10-case run | AMX-08 | ✅ 30 Nov · built by Stylianos, PR [#17](https://github.com/bellomojuly-sys/amexio-ai-data-generator/pull/17) merged (`551e6a2`): 18 demo cases + 100101 round-trip; checked on v2.2 and on a second-domain case (insurance claim) |
+| DB-03 | With Mike: `run_chain` saves runs, cases and trace in `case.db` | Run in the database | A run reloads from the database by its `run_id` | AMX-09 | ⬜ · Stylianos' PR #17 has `new_run`, `log_step`, `kpis()`; wiring into `pipeline/chain.py` not yet |
 | DB-04 | `RunConfig` saved as rules in `rules.db` | Saved config | A run restarts from a saved config | AMX-10 | ⬜ |
+| DB-05 | *Inserted 30 Nov.* With Mike: the monitoring dashboard reads the runs and the trace (`run`, `step_log`, `kpis()`) that DB-03 writes | Dashboard on real runs | A fake-LLM run and its failing step appear on Mike's dashboard | new task | ⬜ after DB-03 |
 
-**Gate B:** the pipeline reads and writes cases only through the database; the JSON files stay an export format.
+**Gate B:** the pipeline reads and writes cases only through Stylianos' database; Mike's dashboard shows every run; the JSON files stay an export format.
 
 ## Sprint 4 — weeks 12–13 (16–27 Nov)
 
@@ -428,7 +438,7 @@ Closes: FR-CFG-02, supports BR-08 (requirement).
 | ID | Build | Output | Verify | Status |
 |---|---|---|---|---|
 | AX-066 | Large dossier: 10 participants, 20 documents | Fixture | Validates and reloads | ⬜ |
-| AX-067 | Two personas with the same name | Test | They stay distinct by ID in every document | ⬜ |
+| AX-067 | Two personas with the same name | Test | They stay distinct by ID in every document | ✅ 30 Nov · `4211df7` (team repo, branch `claude/peaceful-fermi-lgwj7m`) · `case_model/test_same_name.py`: two "Jan de Vries" (employee P001, manager P002) keep two IDs, the signer and their roles through save/load; broken on purpose (persona matched by name) → fails on `employee != manager`. Closed by Giulia's decision; her explanation (Correzione) still to give |
 | AX-068 | Event with no document, document with no participant | Two tests | Each is refused or flagged with a clear message | ⬜ |
 | AX-069 | Delete an entity that is still referenced | Refusal | Nothing is left pointing to a missing ID | ✅ 24 Nov · `d498b94` (PR #10) · `test_references.py` |
 | AX-070 | Error messages name the entity ID and the field | Reworded errors | A teammate fixes a broken fixture without asking me | ✅ 24 Nov · `d498b94` · every refusal ends with `(field …)` |
@@ -437,18 +447,18 @@ Closes: FR-CFG-02, supports BR-08 (requirement).
 
 ## Sprint 6 — weeks 17–18 (4–15 Jan)
 
-### M08 — Review screen (preview), read-only · study: A-F
+### M08 — Review screen (preview), read-only · study: A-F · ✂ moved to Daniel 24 Nov
 
 Closes: FR-REV-03, TR-12. Moved to the end on 26 Oct; the preview is the
 editable "preview layout" of the team's architecture.
 
 | ID | Build | Output | Verify | Status |
 |---|---|---|---|---|
-| AX-041 | Decide with Daniel the form and place of the review interface (inside his frontend, or separate) | Decision, proposed to the team | Criteria and rejected options are written down | ⬜ |
-| AX-042 | List the case-model functions the interface may call | Small API | The interface never writes files directly | ⬜ |
-| AX-043 | Show the cast of the reference dossier | Cast view | All personas and organisations appear once | ⬜ |
-| AX-044 | Show the storyline in time order | Storyline view | Order matches the event dates | ⬜ |
-| AX-045 | Show one document next to its metadata and the facts it uses | Document view | Works for all five reference documents | ⬜ |
+| AX-041 | Decide with Daniel the form and place of the review interface (inside his frontend, or separate) | Decision, proposed to the team | Criteria and rejected options are written down | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
+| AX-042 | List the case-model functions the interface may call | Small API | The interface never writes files directly | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
+| AX-043 | Show the cast of the reference dossier | Cast view | All personas and organisations appear once | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
+| AX-044 | Show the storyline in time order | Storyline view | Order matches the event dates | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
+| AX-045 | Show one document next to its metadata and the facts it uses | Document view | Works for all five reference documents | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
 
 **Gate M08:** a person can read the whole reference dossier on screen.
 
@@ -473,9 +483,9 @@ Closes: FR-REV-05 (could-have), DR-07 when AMEXIO's schema arrives.
 | ID | Build | Output | Verify | Status |
 |---|---|---|---|---|
 | AX-071 | Check the template metadata against AMEXIO's latest list | Updated template | Only the template changes | ⬜ |
-| AX-072 | Review without editing JSON: form fields for persona and event | Forms | A full correction is done with no file opened | ⬜ |
-| AX-073 | Test the review with one person outside my module | Notes | Finished in 15 minutes or less | ⬜ |
-| AX-074 | Fix the three biggest problems from the test | Three fixes | The same person confirms them | ⬜ |
+| AX-072 | Review without editing JSON: form fields for persona and event | Forms | A full correction is done with no file opened | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
+| AX-073 | Test the review with one person outside my module | Notes | Finished in 15 minutes or less | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
+| AX-074 | Fix the three biggest problems from the test | Three fixes | The same person confirms them | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
 | AX-075 | Code freeze for my module | Final tag | All tests green; reference dossier passes | ⬜ |
 
 **Gate M14:** my code is finished.
@@ -484,13 +494,13 @@ Closes: FR-REV-05 (could-have), DR-07 when AMEXIO's schema arrives.
 
 | ID | Build | Output | Verify | Status |
 |---|---|---|---|---|
-| AX-076 | Guide: how to add a domain | Step-by-step guide | A teammate adds a toy domain by following it | ⬜ |
+| AX-076 | Guide: how to add a domain | Step-by-step guide | A teammate adds a toy domain by following it | ✂ superseded 24 Nov: a new domain is a template in `rules.db` (Daniel's MockToTemplate), not case-model code |
 | AX-077 | Case model and backend stages (CM ID, Plot) section for the research and architecture report | Report section | Stylianos or Mike accepts it into the report | ⬜ |
-| AX-078 | Review part of the user guide | Guide section | Screens in the guide match the real ones | ⬜ |
-| AX-079 | Demo script for my part: change one fact, the documents follow | Script | Rehearsed once from start to end | ⬜ |
-| AX-080 | Review test with AMEXIO consultants, if they are available | Dated feedback | Result recorded, also if the answer is no | ⬜ |
+| AX-078 | Review part of the user guide | Guide section | Screens in the guide match the real ones | ✂ moved 24 Nov: the preview shows the run configuration and is Daniel's (DL `docs/decisions/PC-preview-owner.md`) |
+| AX-079 | Demo script for my part: from an approved configuration to a run saved in the database and reloaded by its `run_id` | Script | Rehearsed once from start to end | ⬜ |
+| AX-080 | Review test with AMEXIO consultants, if they are available | Dated feedback | Result recorded, also if the answer is no | ✂ moved 24 Nov with the preview (Daniel) |
 
-**Gate M15 (15 Jan):** someone else can use and extend my module without me.
+**Gate M15 (15 Jan):** someone else can use and extend my module without me. (Since 24 Nov: backend steps, case model and database only.)
 
 ## Stretch — only if ahead of plan
 
@@ -526,7 +536,10 @@ I propose, the team decides. Each one becomes a Decision Log.
 | Line between domain and scenario | AX-036 | Week 14 |
 | Case model v2.2: which rules close the review gaps, and how | AX-070a | Done 25 Nov (Decision Log); team confirms the contract |
 | How a template declares a fixed value for a whole dossier (a "fact" field with a constant, not a preview value) | GD-07, with Daniel | Before the integration trial (BE-17b) |
+| Who connects what: Stylianos' database ↔ backend ↔ Mike's dashboard (connection, table names, who writes `step_log`) | DB-02, DB-03, DB-05 | With Stylianos and Mike, when the database is finished |
 | Form and place of the review interface | AX-041 | Week 17 |
+| How a template declares a fixed value for a whole dossier (a "fact" field with a constant, not a preview value) | GD-07, with Daniel | Before the integration trial (BE-17b) |
+| Case model v2.2: which rules close the review gaps, and how | AX-070a | Done 25 Nov (Decision Log); team confirms the contract |
 
 ## Dependencies on teammates
 
@@ -535,8 +548,8 @@ I propose, the team decides. Each one becomes a Decision Log.
 | Daniel (frontend, analysis) | His analysis output is my CM ID input; the review interface lives in or next to his frontend | BE-02, BE-07, BE-18, AX-041 |
 | Robin (LLM calls, demo) | The LLM client; the plot moving out of the generator; v1.1 questions | BR-12, BR-16, BE-04, BE-08, BE-12, BE-14 |
 | Valentin (Date & participants, Fill placeholder, validation) | Takes my outline and case; placeholder syntax and lookup; metadata list; rules as data; error links | BE-02, BE-13, BE-17, AX-021–AX-025, AX-039, AX-050, AX-054 |
-| Mike (architecture, orchestration) | Backend runtime; run from config; review pauses; batch run | BE-01, BE-12, AX-040, AX-049, AX-063 |
-| Stylianos (export, AMEXIO contact) | Reload and re-export; AMEXIO's metadata schema and mock data | AX-035, AX-071, AX-080 |
+| Mike (architecture, orchestration, monitoring) | Backend runtime; run from config; review pauses; batch run; **monitoring dashboard** that reads runs and trace from the database | BE-01, BE-12, AX-040, AX-049, AX-063, DB-03, DB-05 |
+| Stylianos (export, database, AMEXIO contact) | Reload and re-export; AMEXIO's metadata schema and mock data; **builds the database** (since 30 Nov) that the backend and Mike's dashboard connect to | AX-035, AX-071, AX-080, DB-01 … DB-04 |
 
 ## Stop conditions
 
