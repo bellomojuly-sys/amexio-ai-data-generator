@@ -60,7 +60,6 @@ CHARS_PER_TOKEN = 4              # the Claude-account route reports no tokens: a
 OWNERS = {"personas": "Robin", "cm_id": "Giulia", "plot": "Giulia",
           "event_content": "Robin", "dates_participants": "Valentin",
           "document_plan": "Giulia", "document_text": "Robin", "fill": "Valentin"}
-STUBS = {"dates_participants", "fill"}
 SYSTEM_START = "You generate synthetic test data"   # how every generation prompt begins
 
 # The repo's root: the page lays the files out the same way in the browser.
@@ -212,7 +211,7 @@ def _export_files(request_json: str, mode: str, step: str, answers_json: str,
     with tempfile.TemporaryDirectory() as tmp:
         for case in result.cases:
             folder = Path(tmp) / case.case_number
-            save_case(filled_case(case), folder)
+            save_case(case, folder)
             for path in sorted(folder.iterdir()):
                 files[f"cases/{case.case_number}/{path.name}"] = path.read_text(encoding="utf-8")
 
@@ -234,24 +233,6 @@ def _export_files(request_json: str, mode: str, step: str, answers_json: str,
     return files
 
 
-EVENT_TEXTS = ("summary", "label", "comment", "reason")
-
-
-def filled_case(case):
-    """**Demo stand-in for Fill (Valentin), on the events.** Part 2's texts
-    (summary, comment, reason) are saved on the events with their placeholders,
-    and no step fills them yet (open point 1). The exported case folders get
-    them filled with the case model's ``fill_text``, so a reader such as the v1
-    demo gets plain text; a placeholder Fill refuses stops the export. The
-    chain's own texts stay in ``steps/event_content_in.json``."""
-    data = case.model_dump(mode="json")
-    for event in data["events"].values():
-        for name in EVENT_TEXTS:
-            if isinstance(event.get(name), str):
-                event[name] = fill_text(case, event[name])
-    return type(case).model_validate(data)
-
-
 def _readme(result, mode: str, model: str, step: str, seed: int, paths: list[str]) -> str:
     made_by = f"Claude ({model}) on the viewer's Claude account" if mode == "claude" else \
         "the fake model (pipeline/fake_answers.py, options.fake_llm)"
@@ -265,8 +246,8 @@ def _readme(result, mode: str, model: str, step: str, seed: int, paths: list[str
         f"Chain steps run: {reached}; seed {seed}; {len(result.cases)} cases",
         "",
         "cases/NNNNNN/        one folder per case, as case_model.storage.save_case writes it",
-        "                     (case.json, cast.json, storyline.json, documents.json), with the",
-        "                     placeholders in the events' texts filled (demo stand-in for Fill).",
+        "                     (case.json, cast.json, storyline.json, documents.json), as the",
+        "                     chain returns them: texts filled, documents written by Fill.",
         f"{PACKAGE}/   AMEXIO's import package made from these cases: import.xml and one",
         "                     PDF per document in files/. Demo stand-in for Export (step 9,",
         "                     Stylianos): the page runs v1's export, unchanged, on cases/, as",
@@ -279,18 +260,16 @@ def _readme(result, mode: str, model: str, step: str, seed: int, paths: list[str
         "trace.json           one line per code step and per LLM call (contract section 8)",
         "llm_calls.json       every LLM call: each attempt's prompt, answer and refusal",
         "steps/               each step's output at its boundary (the contract's JSON shapes)",
-        "document_texts.json  the document texts with their placeholders, and a filled preview",
+        "document_texts.json  the document texts with their placeholders, and as Fill fills them",
         "",
-        "Stand-ins: Dates & participants and Fill are Valentin's stubs. The filled texts (the",
-        "events' texts in cases/, the filled preview) come from the case model's fill_text,",
-        "which Fill will call, in AMEXIO's formats (01-03-2021, EUR 4.350). In Claude mode the",
-        "tokens in trace.json are estimates (characters / 4): the page's Claude call reports none.",
+        "All eight steps are the team's own code. In Claude mode the tokens in trace.json are",
+        "estimates (characters / 4): the page's Claude call reports none.",
         "",
-        "The PDFs are v1's. The chain's cases hold no documents yet (Fill is a stub), so v1",
-        "plans each dossier from the cases' events, as it always has: three years up to the",
-        "as-of date. They print the cases' facts and Part 2's texts (an appraisal's comment, a",
-        "change's reason); Part 3's sections are not printed yet: they are in",
-        "document_texts.json.",
+        "The PDFs are v1's (the stand-in for Export). v1 makes one PDF per document a case",
+        "holds: the documents Fill wrote (appraisals, contract amendments, termination",
+        "letters). It prints the cases' facts and Part 2's texts, not Fill's document texts:",
+        "v1 has no place for them. When v1's checks find an error there is no package, and",
+        "package_check.json says why.",
         "",
         "Files of the run (the package lists its own in its README.md):",
         *[f"  {p}" for p in paths + ["README.txt"]],
@@ -366,10 +345,11 @@ def _events(cm) -> list[dict]:
 
 
 def fill_preview(case, text: str) -> str:
-    """**Demo stand-in for Fill (Valentin)**, whose step is still a stub: the
-    text as the case model's ``fill_text`` fills it (AX-024), the function Fill
-    will call, in AMEXIO's formats (AX-025: dates "01-03-2021", amounts
-    "EUR 4.350"). Where Fill would stop, the preview says why instead."""
+    """One section as Fill (step 8, Valentin) fills it: the case model's
+    ``fill_text`` (AX-024), which Fill calls on every section, in AMEXIO's
+    formats (AX-025: dates "01-03-2021", amounts "EUR 4.350"). Shown per
+    section next to the text with its placeholders; where Fill would stop,
+    it says why instead."""
     try:
         return fill_text(case, text)
     except UnresolvedPlaceholders as exc:
