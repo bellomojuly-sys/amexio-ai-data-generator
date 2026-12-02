@@ -322,6 +322,15 @@ def _ref(event_id: str, field: str) -> str:
     return f"{{{{events.{event_id}.{field}}}}}"
 
 
+def _dated(d, event) -> str:
+    """The date a document carries: a termination letter is dated on the
+    notice date when there is one (Valentin's change on main), every other
+    document on its event's date."""
+    if d.type == "termination_letter" and getattr(event, "notice_date", None) is not None:
+        return _ref(event.id, "notice_date")
+    return _ref(event.id, "date")
+
+
 def _signer(case: Case, event) -> str | None:
     """Who writes and signs a document: the signer of its event (case model
     v1.2, contract §6: Dates & participants sets it, the manager at the event
@@ -411,7 +420,7 @@ def write_document_text(case: Case, plan: CaseDocumentPlan, llm: LLMClient) -> D
         "career": [{"eventId": e.id, **_about(e)} for e in case.events.values()],
         "documents": [
             {**d.model_dump(by_alias=True),
-             "date": _ref(d.event_id, "date"),
+             "date": _dated(d, case.events[d.event_id]),
              **({"signedBy": signer} if (signer := _signer(case, case.events[d.event_id])) else {}),
              "about": _about(case.events[d.event_id]),
              "placeholders": _placeholders(case.events[d.event_id]),
