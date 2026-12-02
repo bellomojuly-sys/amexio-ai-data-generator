@@ -160,15 +160,34 @@ def test_the_export_holds_case_folders_that_load_and_every_record_of_the_run(tmp
                                        encoding="utf-8")
         loaded = load_case(folder)                       # a valid case model case
         assert set(loaded.events) == set(case["events"]) and loaded.personas.keys() == case["personas"].keys()
-        for event_id, event in loaded.events.items():    # event texts filled, the rest unchanged
+        for event_id, event in loaded.events.items():    # the chain's cases, as it returns them
             raw = case["events"][event_id]
             assert "{{" not in (getattr(event, "comment", None) or "")
             assert str(event.date) == raw["date"] and event.type == raw["type"]
-    jan = next(c for c in result["cases"] if c["case_number"] == "100101")
-    raw_comment = next(e["comment"] for e in jan["events"].values() if e["type"] == "appraisal")
-    assert "{{personas.P001.name}}" in raw_comment                # the chain's own text keeps it
+        assert loaded.documents.keys() == case["documents"].keys()      # written by Fill
+        assert all("{{" not in (d.text or "") for d in loaded.documents.values())
+    assert any(c["documents"] for c in result["cases"])
+    # Part 2's own text, before the chain filled it, keeps its placeholders.
+    assert "{{personas.P001.name}}" in files[f"{RUN_ID}/steps/event_content_in.json"]
     calls = json.loads(files[f"{RUN_ID}/llm_calls.json"])
     assert calls and all(c["attempts"][0]["prompt"] for c in calls)
+
+
+def _without_ms(path, text):
+    """A file of the export without what changes from run to run: the time it
+    was made (README.txt) and the time each step and call took ("ms")."""
+    if path.endswith("README.txt"):
+        return None
+    if not path.endswith(".json"):
+        return text
+
+    def drop(value):
+        if isinstance(value, dict):
+            return {k: drop(v) for k, v in value.items() if k != "ms"}
+        if isinstance(value, list):
+            return [drop(v) for v in value]
+        return value
+    return drop(json.loads(text))
 
 
 def test_the_page_gets_the_same_files_as_a_map_and_the_readme_names_the_package():
@@ -176,13 +195,14 @@ def test_the_page_gets_the_same_files_as_a_map_and_the_readme_names_the_package(
     as_map = json.loads(export_files(req, "fake", "documents"))
     zipped = _unzip(export_zip(req, "fake", "documents"))
     assert {f"{RUN_ID}/{p}" for p in as_map} == set(zipped)
-    assert all(as_map[p] == zipped[f"{RUN_ID}/{p}"] for p in as_map if p != "README.txt")
+    for p in as_map:           # two runs: the same files, apart from the times (Giulia, 2 Dec)
+        assert _without_ms(p, as_map[p]) == _without_ms(p, zipped[f"{RUN_ID}/{p}"]), p
     assert f"{PACKAGE}/" in as_map["README.txt"] and "package_check.json" in as_map["README.txt"]
 
 
 def test_filled_texts_are_the_case_models_fill_in_amexios_formats():
-    """The demo's filled preview and the exported events' texts use the case
-    model's fill_text (AX-024, AX-025), the function Fill will call."""
+    """The demo's filled preview is the case model's fill_text (AX-024,
+    AX-025), as Fill fills each section."""
     from case_model.fill import fill_text
     from demo_bridge import _execute, fill_preview
     case = _execute(request(), "fake", "documents", "{}", 0)["result"].cases[0]
