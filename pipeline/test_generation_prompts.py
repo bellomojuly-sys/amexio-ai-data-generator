@@ -150,7 +150,10 @@ def test_document_text_sees_every_fact_as_a_placeholder(run_request):
         printable = set(fact_paths(case))          # what the case model's Fill prints (AX-023)
         for doc in request["documents"]:
             event = case.events[doc["eventId"]]
-            assert doc["date"] == doc["placeholders"]["date"] == f"{{{{events.{event.id}.date}}}}"
+            dated = ("notice_date" if doc["type"] == "termination_letter" and event.notice_date
+                     else "date")                    # a letter is dated on its notice date
+            assert doc["date"] == f"{{{{events.{event.id}.{dated}}}}}"
+            assert doc["placeholders"]["date"] == f"{{{{events.{event.id}.date}}}}"
             for placeholder in doc["placeholders"].values():
                 assert placeholder.strip("{}") in printable, placeholder
             assert doc["write"].keys() == set(doc["sections"])
