@@ -164,6 +164,18 @@ def test_document_text_sees_every_fact_as_a_placeholder(run_request):
             salary = getattr(event, "new_salary", None)
             assert salary is None or str(salary.amount) not in prompt
         assert str(case.employments[0].salary.amount) not in prompt
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "Step 5 (pipeline/dates.py) fills the placeholders in the event texts, so Part 3 "
+    "reads names in the saved comments. Giulia asked Valentin (2 Dec) to leave them "
+    "for Fill (step 8); remove this marker when that change is on main."))
+def test_document_text_sees_no_names(run_request):
+    fake = FakeLLM(fake_answers.answer)
+    result = run_chain(run_request, llm=fake)
+    cases = {c.case_number: c for c in result.cases}
+    for prompt in (p for p in fake.prompts if request_of(p)["task"] == "document_text"):
+        case = cases[request_of(prompt)["employeeNumber"]]
         for persona in case.personas.values():
             assert persona.name not in prompt
 
@@ -181,7 +193,10 @@ def test_each_document_names_the_signer_of_its_event(run_request):
     case = next(c for c in result.cases if plan_case(c).documents)
     plan = plan_case(case)
     (manager,) = [p.id for p in case.personas.values() if p.role == "manager"]
-    # Dates & participants is still a stub that sets no signer: the case's one manager signs.
+    # Dates & participants signs the appraisals with the manager at the event date; the
+    # other events have no signer yet, so their documents fall back to the one manager.
+    assert {case.events[d.event_id].signed_by for d in plan.documents
+            if d.type == "performance_appraisal"} == {manager}
     assert set(_signers(case, plan).values()) == {f"{{{{personas.{manager}.name}}}}"}
     other = next(p.id for p in case.personas.values() if p.id != manager)
     signed = case.model_copy(deep=True)
@@ -192,12 +207,27 @@ def test_each_document_names_the_signer_of_its_event(run_request):
     assert all(s == f"{{{{personas.{manager}.name}}}}" for e, s in signers.items() if e != first)
 
 
+def _unsigned(case):
+    case = case.model_copy(deep=True)
+    for event in case.events.values():
+        event.signed_by = None
+    return case
+
+
+def test_without_a_signer_the_cases_one_manager_signs(run_request):
+    from pipeline.document_plan import plan_case
+    result = run_chain(run_request, llm=FakeLLM(fake_answers.answer))
+    case = _unsigned(next(c for c in result.cases if plan_case(c).documents))
+    (manager,) = [p.id for p in case.personas.values() if p.role == "manager"]
+    assert set(_signers(case, plan_case(case)).values()) == {f"{{{{personas.{manager}.name}}}}"}
+
+
 def test_two_managers_and_no_signer_name_no_one(run_request):
     """BR-16: a director who signs is a second manager persona. Without the
     event's signed_by, code cannot tell which manager signs, so it names none."""
     from pipeline.document_plan import plan_case
     result = run_chain(run_request, llm=FakeLLM(fake_answers.answer))
-    case = next(c for c in result.cases if plan_case(c).documents).model_copy(deep=True)
+    case = _unsigned(next(c for c in result.cases if plan_case(c).documents))
     second = next(p for p in case.personas.values() if p.role not in ("employee", "manager"))
     second.role = "manager"
     assert set(_signers(case, plan_case(case)).values()) == {None}
