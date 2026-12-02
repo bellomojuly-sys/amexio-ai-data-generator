@@ -200,6 +200,20 @@ def test_the_page_gets_the_same_files_as_a_map_and_the_readme_names_the_package(
     assert f"{PACKAGE}/" in as_map["README.txt"] and "package_check.json" in as_map["README.txt"]
 
 
+def test_amexios_100101_has_every_appraisal_signed_by_its_manager_p002():
+    """AMEXIO's 100101 (BR-00): the appraisal is signed by the manager. A v2
+    run of the reference employee signs every appraisal, 2026 included, with
+    P002, AMEXIO's manager (signed_by, set by Dates & participants)."""
+    from demo_bridge import _execute
+    case = next(c for c in _execute(request(), "fake", "documents", "{}", 0)["result"].cases
+                if c.case_number == "100101")
+    appraisals = [e for e in case.events.values() if e.type == "appraisal"]
+    assert 2026 in {e.year for e in appraisals}
+    assert {e.signed_by for e in appraisals} == {"P002"}
+    assert case.personas["P002"].name == json.loads(demo_bridge.defaults())["reference"]["managerName"]
+    assert case.personas["P002"].role == "manager"
+
+
 def test_filled_texts_are_the_case_models_fill_in_amexios_formats():
     """The demo's filled preview is the case model's fill_text (AX-024,
     AX-025), as Fill fills each section."""
