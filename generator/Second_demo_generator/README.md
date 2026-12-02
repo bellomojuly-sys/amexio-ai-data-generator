@@ -22,6 +22,7 @@ are below, so they can be checked and defended.
 | 5 | Daniel's PDF Template Studio, offline, as the first step of the page | this folder: `studio_bridge.py`, tests in `test_studio_bridge.py`; the step in `site/index.html` | done |
 | 6 | AMEXIO's import package (PDFs and `import.xml`) in the export, made by v1's export | this folder: `v1_export/entry.ts`, `build_v1_export.mjs`; `demo_bridge.export_files` | done |
 | 7 | Following `main` after the backend handover (backend-v0.1, case model v2.1) | `pipeline/llm.py`, `pipeline/placeholders.py`, `pipeline/generation.py`, `demo_bridge.py`; section 7 | done |
+| 8 | Rebased on `main` (2 Dec): case model v2.2, Valentin's Dates & participants and Fill, the database | section 8 | done |
 
 ## 1 · The LLM provider
 
@@ -180,9 +181,11 @@ Step 3 adds the placeholder check to Parts 2 and 3.
   for consistency, but a document may only know what happened up to its own
   event. **Who writes and signs** is the event's `signed_by` (case model v1.2,
   contract §6, BR-16), passed as `signedBy`, the signer's name placeholder.
-  While Dates & participants is a stub that sets no signer, the case's one
-  manager signs; with two managers (a director who signs is a second manager
-  persona) and no signer, code cannot tell and names no one. A contract
+  Dates & participants signs the appraisals (the manager at the event date);
+  for an event without a signer the case's one manager signs, and with two
+  managers (a director who signs is a second manager persona) code cannot
+  tell and names no one. A termination letter is dated on its notice date
+  (Valentin's change). A contract
   change's new salary is offered whole, `{{events.X.new_salary}}`, which Fill
   prints as "EUR 4.350". A dossier with nothing planned makes no call; a plan
   that names an event the case does not hold is refused before a call.
@@ -271,8 +274,8 @@ needs no API key.
 | 1 Example documents | Daniel's studio, offline; 0 Create analysis (Daniel, stand-in) | optional: example PDFs, their fields and templates, and a proposed run request (section 5) |
 | 2 Configure | — | the run request of `POST /runs`: model, employees and shares, the seed employees (AMEXIO's reference employee 100101, the example documents' employees, or none), company, departments, notes; the number of LLM calls (contract §9) |
 | 3 Personas | 1 Personas (Robin), 2 CM ID (Giulia) | the LLM calls; the employees as CM ID decided them; the case model's corrections |
-| 4 Event content | 3 Plot (Giulia), 4 Event content (Robin), 5 Dates & participants (Valentin, stub) | Plot's slots; the LLM calls; the text per slot; the dated events |
-| 5 Document text | 6 Document plan (Giulia), 7 Document text (Robin), 8 Fill (Valentin, stub) | the plan; the LLM calls; each section as written, with its placeholders marked, and a filled preview |
+| 4 Event content | 3 Plot (Giulia), 4 Event content (Robin), 5 Dates & participants (Valentin) | Plot's slots; the LLM calls; the text per slot; the dated events |
+| 5 Document text | 6 Document plan (Giulia), 7 Document text (Robin), 8 Fill (Valentin) | the plan; the LLM calls; each section as written, with its placeholders marked, and as Fill fills it |
 | 6 Result | — | the cases (`case.schema.json`), the corrections and the trace; download or copy them |
 
 Every LLM call shows its **prompt**, its **answer**, the **corrections** (what
@@ -359,21 +362,17 @@ artifact tool). `site/python_bundle.json`, `site/pyodide/` and
   point 6 in the team list).
 - **At most 25 employees with Claude**, v1's limit, so one click cannot use up
   the viewer's Claude usage. The fake model has no limit.
-- **Stand-in, labelled in the page: the filled preview.** Fill (Valentin) is
-  still a stub that only checks the placeholders. To show what a filled text
-  will look like, `demo_bridge.fill_preview` fills it with the case model's
-  `fill_text` (case model v1.2, AX-024), the function Fill will call, in
+- **Each section as Fill fills it.** Next to each section with its
+  placeholders, `demo_bridge.fill_preview` shows it filled by the case model's
+  `fill_text` (AX-024), which Fill (Valentin) calls on every section, in
   AMEXIO's formats (AX-025): dates as "01-03-2021", amounts as "EUR 4.350".
-  Where Fill would stop, the preview says why.
+  Where Fill would stop, it says why.
 - **Downloads** use the page's `downloads` capability; the viewer confirms
   each one.
-- **Stand-in, labelled in the ZIP's README: the events' texts are filled in the
-  exported case folders.** Part 2's comments and reasons are saved on the events
-  with their placeholders, and no step fills them yet (open point 1 in the team
-  list). v1's own check refuses such texts ("the AI comment contains numbers",
-  from the digits in `{{personas.P001.name}}`), so the export fills them with
-  the same `fill_text` (`demo_bridge.filled_case`). The chain's own texts stay
-  in `steps/event_content_in.json`.
+- **The exported case folders are the chain's own.** Since Valentin's steps
+  (2 Dec) the chain fills the events' texts and Fill writes the documents into
+  the cases, so the export saves the cases as they are. Part 2's texts with
+  their placeholders stay in `steps/event_content_in.json`.
 - **Why the page showed "nullnull".** `replaceChildren` turns a missing part
   into the text "null"; the page now leaves missing parts out.
 
@@ -483,15 +482,18 @@ names, dates and rating, and Part 2's comment.
 - **The run's as-of date.** v1 plans documents up to its as-of date; the page
   passes the run's `asOfDate`, so each dossier ends where the run does. Like
   v1, three years of history.
-- **What the PDFs show.** The chain's cases hold no documents yet: Document
-  plan plans only the three types that get LLM text, and Fill is a stub. So v1
-  plans each dossier from the cases' events, as it always did; the contract
-  says the other types stay templated. The PDFs print the cases' facts and
-  Part 2's texts (an appraisal's comment, the reason for a change or a
-  termination). **Part 3's sections are not printed yet** (an appraisal's
-  feedback and summary, a termination letter's body, an amendment's cover
-  letter): v1 has no place for them, and they wait for Fill and Export. They
-  are in `document_texts.json`, with a filled preview.
+- **What the PDFs show.** v1 plans from a case's own documents when it has
+  some. Since Valentin's Fill (2 Dec) the cases hold the documents that get LLM
+  text (appraisals, contract amendments, termination letters), so v1 makes a
+  PDF for those only: 27 for a 5-employee run, no contracts or payslips. Who
+  adds the templated documents is open (team list, point 21). The PDFs print
+  the cases' facts and Part 2's texts; **Fill's document texts are not
+  printed**: v1 has no place for them. They are in `document_texts.json`.
+- **Blocked for now.** Dates & participants gives new salaries with cents
+  (4480.5); v1's checks, like AMEXIO's documents, want whole euros, so v1 makes
+  no package until that is settled (team list). `package_check.json` and the
+  Result step name each one. Before Valentin's steps (25 Nov), a 5-employee run
+  gave 239 PDFs with 0 errors.
 - **Size.** `v1_export.js` is about 500 KB, most of it pdf-lib, loaded only
   when exporting.
 
@@ -513,6 +515,32 @@ follow it:
 The domain contract (v1.1, 25 Nov) changes nothing yet: HR is one domain
 configuration, and HR cases are saved as before. For pipeline contract v1.2
 and template contract v0.3 (after GD-05), see "For later".
+
+## 8 · Rebased on `main` (2 Dec)
+
+The branch was rebased onto `main` with case model v2.2 (PR #15), Valentin's
+Dates & participants and Fill (#16), the database (#17) and the BR-00 fact
+sheet (#18). The old branch is kept as `backup/demo-generator-before-rebase-2026-12-02`.
+
+- **Only this branch's own files.** Four older commits were left out: the
+  "three parts" PDF, which `main` already holds, and two copies of Daniel's
+  PDF Template Studio, which his own PR brings. The studio step works with his
+  version on `main` and with his newer MockToTemplate version (checked on
+  AMEXIO's 20 mock PDFs).
+- **Valentin's change to Part 3 is carried over:** a termination letter is
+  dated on its notice date (`test_termination_document_text_uses_notice_date`).
+- **His chain test now expects the contract's step:** a bad Part 3 placeholder
+  stops the run at Document text, after one retry, before Fill (contract §7).
+  To confirm with Valentin.
+- **Steps 5 and 8 are real**, so the demo's stand-in that filled the events'
+  texts at export is gone, and the page no longer marks them as stubs.
+- **Waiting on step 5:** it fills the event texts, so Part 3 reads names in
+  saved comments; Giulia asked Valentin to leave them for Fill. The test for
+  that is marked `xfail(strict=True)` and turns red when the change lands.
+- **Giulia's flaky test:** the export comparison leaves out every `ms`.
+- **AMEXIO's 100101:** a v2 run signs every appraisal of 100101, 2026
+  included, with P002, AMEXIO's manager; a v2 test pins it. v1 and its
+  fixtures stay frozen.
 
 ### For later
 
