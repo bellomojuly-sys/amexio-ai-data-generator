@@ -243,10 +243,10 @@ const CHAIN = {
   cm_id: { n: 2, name: "CM ID", kind: "code", owner: "Giulia" },
   plot: { n: 3, name: "Plot", kind: "code", owner: "Giulia" },
   event_content: { n: 4, name: "Event content", kind: "LLM", owner: "Robin" },
-  dates_participants: { n: 5, name: "Dates & participants", kind: "code", owner: "Valentin", stub: true },
+  dates_participants: { n: 5, name: "Dates & participants", kind: "code", owner: "Valentin" },
   document_plan: { n: 6, name: "Document plan", kind: "code", owner: "Giulia" },
   document_text: { n: 7, name: "Document text", kind: "LLM", owner: "Robin" },
-  fill: { n: 8, name: "Fill", kind: "code", owner: "Valentin", stub: true },
+  fill: { n: 8, name: "Fill", kind: "code", owner: "Valentin" },
 };
 const ORDER = STEPS.map((s) => s.id);
 const FINAL = { personas: "cm_id", events: "dates_participants", documents: "fill" };   // where run_chain can stop
@@ -1119,7 +1119,7 @@ function viewEvents() {
       o.event_content ? table([{ label: "Employee", get: (r) => r.n }, { label: "Slot", get: (r) => slotLabel(r.s) },
         { label: "Summary", get: (r) => r.c?.summary }, { label: "Course, comment or reason", get: (r) => r.c ? withMarks(r.c.course || r.c.comment || r.c.reason || "—") : null }], slots)
         : h("p", { class: "empty", text: "No event content yet." })),
-    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", { text: "The dated events" }), h("span", { class: "chip warn", text: "Dates & participants is Valentin's stub" })),
+    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", { text: "The dated events" }), h("span", { class: "chip", text: "Dates & participants · Valentin" })),
       o.dates_participants ? table([{ label: "Employee", get: (r) => r.employeeNumber }, { label: "Event", get: (r) => r.eventId },
         { label: "Type", get: (r) => r.type.replace(/_/g, " ") }, { label: "Date", get: (r) => r.date },
         { label: "Participants", get: (r) => r.participants.join(", ") },
@@ -1144,7 +1144,7 @@ function viewDocuments() {
         { label: "Event", get: (r) => r.eventId }, { label: "Sections", get: (r) => r.sections.join(", ") }], plans)
         : h("p", { class: "empty", text: "Run this step to see the plan." })),
     h("div", { class: "card" }, h("h3", { text: "LLM calls" }), callsFor(["document_text"])),
-    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", { text: "The texts" }), h("span", { class: "chip warn", text: "Filled preview: demo stand-in for Valentin's Fill" })),
+    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", { text: "The texts" }), h("span", { class: "chip", text: "Filled as Fill (step 8, Valentin) fills each section" })),
       Object.keys(byDoc).length ? h("div", { class: "panel" }, Object.entries(byDoc).map(([k, sections]) => h("div", { class: "doc" },
         h("div", { class: "doc-head" }, h("b", { text: `${sections[0].employeeNumber} · ${sections[0].doc}` }), h("span", { class: "muted", text: `${(sections[0].type || "").replace(/_/g, " ")} · ${sections[0].eventId}` })),
         sections.map((t) => h("div", { class: "grid2" },
@@ -1202,7 +1202,7 @@ function packageCard() {
     table([{ label: "Document type", get: (c) => c.label }, { label: "Documents", num: true, get: (c) => fmt(c.count) }], pc.counts),
     pc.issues.length ? h("div", { class: "panel" }, pc.issues.map((i) => h("div", { class: i.severity === "error" ? "notice err" : "fix", text: `${i.severity === "error" ? "Error" : "Warning"}${i.employeeId ? ` (${i.employeeId})` : ""}: ${i.message}` }))) : null,
     pc.problems.length ? h("div", { class: "panel" }, pc.problems.map((p) => h("div", { class: "fix", text: `${p.employeeId}: ${p.message}` }))) : null,
-    h("p", { class: "muted", text: "v1 plans the documents from the cases' events (the chain's cases hold no documents yet: Fill is a stub) and prints the cases' facts and Part 2's texts. Part 3's sections are not printed yet; they are in document_texts.json." }));
+    h("p", { class: "muted", text: "v1 makes one PDF per document a case holds: the documents Fill wrote (appraisals, contract amendments, termination letters). It prints the cases' facts and Part 2's texts, not Fill's document texts, which v1 has no place for; those are in document_texts.json." }));
 }
 
 // ---------------------------------------------------------------------------
