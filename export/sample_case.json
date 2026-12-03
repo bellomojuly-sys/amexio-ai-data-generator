@@ -1,0 +1,106 @@
+{
+  "employee": {
+    "employee_id": "100101",
+    "full_name": "Jan de Vries",
+    "job_title": "Software Developer",
+    "department": "IT"
+  },
+  "documents": [
+    {
+      "document_type": "employment_contract",
+      "title": "Employment Contract",
+      "description": "Permanent employment contract of Jan de Vries",
+      "document_date": "2026-01-01",
+      "confidential": true,
+      "restricted": false,
+      "tags": [
+        "contract",
+        "hr"
+      ],
+      "content": {
+        "source": "text",
+        "body": "This employment contract is entered into between Amexio B.V. and the\nemployee named above.\n\nPosition: Software Developer, IT department.\nContract type: Permanent (indefinite).\nStart date: 1 January 2026.\nGross monthly salary: EUR 3,850.\n\nThis is synthetic test data generated for a proof of concept."
+      }
+    },
+    {
+      "document_type": "payslip",
+      "title": "Payslip September 2026",
+      "description": "Monthly payslip of Jan de Vries for September 2026",
+      "document_date": "2026-09-30",
+      "confidential": true,
+      "restricted": false,
+      "tags": [
+        "payslip",
+        "finance"
+      ],
+      "content": {
+        "source": "text",
+        "body": "Payslip -- September 2026\n\nGross salary: EUR 3,850.00\nTax withheld:  EUR 1,120.00\nNet paid:      EUR 2,730.00\nPayment date:  30 September 2026\n\nThis is synthetic test data generated for a proof of concept."
+      }
+    },
+    {
+      "document_type": "medical_check",
+      "title": "Medical Check",
+      "description": "Occupational health check result of Jan de Vries",
+      "document_date": "2026-04-14",
+      "confidential": true,
+      "restricted": true,
+      "acl_group": "HR Medical",
+      "tags": [
+        "medical",
+        "health"
+      ],
+      "content": {
+        "source": "text",
+        "body": "Occupational health assessment.\n\nResult: Fit for work, no restrictions.\nNext check due: April 2027.\n\nAccess restricted to the HR Medical group.\nThis is synthetic test data generated for a proof of concept."
+      }
+    },
+    {
+      "document_type": "performance_appraisal",
+      "title": "Performance Appraisal 2026",
+      "description": "Annual performance appraisal of Jan de Vries for 2026",
+      "document_date": "2026-12-01",
+      "confidential": false,
+      "restricted": false,
+      "tags": [
+        "appraisal"
+      ],
+      "content": {
+        "source": "text",
+        "body": "Annual performance appraisal -- 2026\n\nOverall rating: Exceeds expectations.\nStrengths: ownership, code quality, mentoring.\nDevelopment goal: lead a project end to end in 2027.\n\nThis is synthetic test data generated for a proof of concept."
+      }
+    },
+    {
+      "document_type": "training_certificate",
+      "title": "Training Certificate",
+      "description": "Training completion certificate of Jan de Vries",
+      "document_date": "2026-06-20",
+      "confidential": false,
+      "restricted": false,
+      "tags": [
+        "training",
+        "certificate"
+      ],
+      "content": {
+        "source": "text",
+        "body": "Certificate of completion.\n\nCourse: Secure Software Development.\nCompleted: 20 June 2026.\nDuration: 16 hours.\n\nThis is synthetic test data generated for a proof of concept."
+      }
+    }
+  ],
+  "config": {
+    "category": "Content Server Categories:HR Document",
+    "base_path": "C:\\OI\\mock-import-dossier\\files",
+    "acl_defaults": {
+      "group": "111111100",
+      "world": "000000000",
+      "_note": "Permission strings: the mock's 9 digits by default (AMEXIO 30 Nov: keep 9, configurable). In the pipeline restricted/acl_group come from the rule per document type in rules.db (BR-00a)."
+    },
+    "document_types": {
+      "employment_contract": "Employment Contract",
+      "payslip": "Payslip",
+      "medical_check": "Medical Check",
+      "performance_appraisal": "Performance Appraisal",
+      "training_certificate": "Training Certificate"
+    }
+  }
+}
