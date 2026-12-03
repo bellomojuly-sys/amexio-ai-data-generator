@@ -4,7 +4,8 @@
 
 This is the database twin of ``case_model.storage`` (save_case / load_case, four JSON files).
 It needs the team's ``case_model`` package (pydantic), so it lives apart from db.py, which stays
-standard-library only. Run it from the repository root, or put the root on PYTHONPATH.
+standard-library only. Import it as a package from the repository root:
+``from database import db, case_store``.
 
 What goes where:
 - fixed fields of every part      -> their own columns (so SQL and the KPIs can read them)
@@ -17,9 +18,9 @@ What goes where:
 import json
 
 from case_model import Case
-from case_model.domain import DomainConfig, EventBase, get_domain
+from case_model.domain import DomainConfig, EventBase
 
-import db
+from . import db
 
 BASE_EVENT_FIELDS = set(EventBase.model_fields)          # id, type, date, participant_ids, label, summary, signed_by
 AMEXIO_METADATA = {"employee_id", "document_type", "document_date", "confidential", "tags"}
@@ -171,3 +172,13 @@ def load_case_db(conn, case_id):
         "events": events,
         "documents": documents,
     })
+
+
+def load_run_db(conn, run_id):
+    """Every case saved under ``run_id``, in case-number order, each through load_case_db.
+    An unknown run_id raises KeyError; a known run with no cases yet gives an empty list."""
+    if conn.execute("SELECT 1 FROM run WHERE run_id = ?", (run_id,)).fetchone() is None:
+        raise KeyError(f"Unknown run: {run_id}")
+    rows = conn.execute("SELECT case_id FROM dossier WHERE run_id = ? ORDER BY case_number",
+                        (run_id,)).fetchall()
+    return [load_case_db(conn, r["case_id"]) for r in rows]
