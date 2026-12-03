@@ -367,7 +367,7 @@ For 10 employees: 13 calls, at most 26 with retries.
 | 3 Plot | `pipeline/plot.py` | done (no termination: see §10) |
 | 5 Dates & participants, 8 Fill | `pipeline/participants.py`, `pipeline/dates.py`, `pipeline/fill.py`, `pipeline/document_records.py` | Implemented and integrated; tested with FakeLLM |
 | 6 Document plan | `pipeline/document_plan.py` | done |
-| Chain, trace, error shape | `pipeline/chain.py` | done; `run_chain(request)` runs offline with `options.fake_llm` |
+| Chain, trace, error shape | `pipeline/chain.py` | done; `run_chain(request)` runs offline with `options.fake_llm`; DB-03 (3 Dec): with `conn=` (an open `case.db`) and an approved `run_id`, the run, every trace line (`step_log`) and the cases are written to Stylianos' database (`pipeline/test_chain_db.py`). Optional: without `conn` nothing changes |
 
 ## 12. Robin's four points (3 Nov) and how 1.1 answers them
 
