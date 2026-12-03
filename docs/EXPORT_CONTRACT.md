@@ -1,33 +1,33 @@
-# Export Contract — HR Dossier → OpenText Object Importer (v2)
+# Export Contract — HR Dossier → OpenText Object Importer (v3)
 
-**Owner:** Stylianos (A2 — Integration & Export) · **Status:** Draft for team review · **Date:** 2026-11-03
-**Supersedes:** v1 (2026-10-13). *What changed:* the project is now a **multi-service build**, so this adds (a) where export sits in that architecture, (b) the **backend → export input contract** — the one JSON case my module receives — and (c) the move from a *fixed* set of document types/attributes toward a **configurable** one. *Updated 3 Nov after Terence's 26 Oct reply + the OpenText docs he sent:* the real ACL/permission model (§7), a flagged 9-vs-10-digit permission discrepancy, the sandbox now uncertain (§9), and his answers folded into the open items (§10).
-**Source of truth:** the client's `mock-import-dossier/import.xml` (received 2 Oct 2026) for the output shape; the official **OpenText Object Importer docs** in `Amexio/opentext-documentation/` for the control-file syntax; the team's backend-decisions meeting (30 Oct 2026) for the input.
-
----
-
-## 0. Where export sits in the architecture (new in v2)
-
-The system is built as **separate services that talk over HTTP with JSON**, not one program sharing data in memory:
-
-```
-Frontend  →  Backend (case model + rules, SQLite)  →  LLM step (writes document text)
-                                   │
-                                   ▼
-                              EXPORT  (my module)  →  OpenText import package
-```
-
-- **Backend** (Giulia + Valentin) holds the structured **case model** and the **rules/templates**, stored in **SQLite** (`case.db`, `rules.db`). It assembles and **validates** one complete case.
-- **LLM step** (Robin) writes the human-readable document text using **ID placeholders** (e.g. `employee_001`); the case model swaps in the real values and rejects any ID it doesn't recognise. This is the "AI proposes, code decides" guard — the AI never invents the facts that end up in the files.
-- **Export** (me) receives **one finished, validated case** and turns it into the OpenText package below. Export does **not** read any other service's internals — its only input is the case object defined in §1.
-
-This boundary is deliberate: export can be built and tested on its own against a sample case, and integration later is a *swap of the stub for the real call*, not a rewrite. (Reasoning: [[2026-10-30 — Export integration contract (backend to export)|Decision Log Entry 5]].)
+**Owner:** Stylianos (A2 — Integration & Export) · **Status:** v3 for team review · **Date:** 2026-12-03
+**Supersedes:** v2 (2026-11-03). *What changed in v3* (Giulia's review of PR #19, 1 Dec): export runs inside the one Python service (§0); one backend function builds the export input from the case and `rules.db` (§1, BR-00a); dates come in as ISO 8601 and are written as `YYYYMMDD`; document types come in as the domain key with a readable label from config; the placeholder syntax is the agreed one; the case model is the only validator of the case (§9); permissions, titles and descriptions have a named source (§1, §7); every document carries `DataType = SYNTHETIC` (AMEXIO, 30 Nov); repeated document types get numbered file names; the mock features still missing are listed (§8); the reference implementation is in the repo (`export/`, §12).
+**Source of truth:** the client's `mock-import-dossier/import.xml` (received 2 Oct 2026) for the output shape; the official **OpenText Object Importer docs** for the control-file syntax; `docs/BR-00_FACT_SHEET.md` §8 for where each `import.xml` value comes from; `docs/PIPELINE_CONTRACT.md` for the chain.
 
 ---
 
-## 1. The backend → export input contract (new in v2)
+## 0. Where export sits
 
-The backend hands export **exactly one** JSON object: a complete, already-validated case. Validation happens **before** the hand-off — by the time export sees a case, it is assumed correct, and export's job is faithful formatting, not re-checking the facts. Worked example (`case.json`):
+The backend is **one Python service**; the stages are functions called in process (Decision Log BE-01, `docs/PIPELINE_CONTRACT.md` §2–3). Export is the last step:
+
+```
+run_chain (steps 1–8)  →  validated Case  →  build_export_input (BR-00a)  →  export_case  →  OpenText package
+                                         ↑
+                                     rules.db
+```
+
+- **Case model** (Giulia): holds the facts of the dossier and **validates** them. Only a validated `Case` leaves the chain.
+- **LLM steps** (Robin) write document text with placeholders in the agreed syntax, e.g. `{{personas.P001.name}}` (AX-021, `docs/PIPELINE_CONTRACT.md`); Fill (Valentin) swaps in the values from the case, so the AI never writes the facts that end up in the files.
+- **BR-00a** (Giulia + Stylianos): one backend function that turns a validated `Case` plus `rules.db` into the export input of §1. It is the **only producer** of that input.
+- **Export** (Stylianos): `export_case(export_input, out_dir)` writes the package below. It reads nothing else: no database, no other module's internals.
+
+Export can still be built and tested on its own against a sample input (`export/sample_case.json`).
+
+---
+
+## 1. The export input
+
+One object per dossier, built by BR-00a. Worked example (`export/sample_case.json`, one of five documents shown):
 
 ```json
 {
@@ -39,71 +39,74 @@ The backend hands export **exactly one** JSON object: a complete, already-valida
   },
   "documents": [
     {
-      "document_type": "Medical Check",
+      "document_type": "medical_check",
       "title": "Medical Check",
       "description": "Occupational health check result of Jan de Vries",
-      "document_date": "20260414",
+      "document_date": "2026-04-14",
       "confidential": true,
       "restricted": true,
       "acl_group": "HR Medical",
       "tags": ["medical", "health"],
-      "content": { "source": "pdf", "path": "100101_medical_check.pdf" }
+      "content": { "source": "file", "path": "…/100101_medical_check.pdf" }
     }
   ],
   "config": {
     "category": "Content Server Categories:HR Document",
-    "base_path": "C:\\OI\\mock-import-dossier\\files"
+    "base_path": "C:\\OI\\mock-import-dossier\\files",
+    "document_types": { "medical_check": "Medical Check", "payslip": "Payslip" },
+    "acl_defaults": { "group": "111111100", "world": "000000000" }
   }
 }
 ```
 
-**Field contract (input side):**
+**Field contract — and where each value comes from:**
 
-| Field | Required? | Meaning | Who fills it |
+| Field | Required? | Meaning | Source (filled by BR-00a) |
 |---|---|---|---|
-| `employee.employee_id` | yes | 6-digit ID, matches the folder | backend (case model) |
-| `employee.full_name` / `job_title` / `department` | yes | folder title + description | backend |
-| `documents[]` | yes | one entry per document in the dossier | backend |
-| `documents[].document_type` | yes | one of the **configured** types for this domain (§6) | backend / rules |
-| `documents[].title` / `description` | yes | document node title + description | backend |
-| `documents[].document_date` | yes | `YYYYMMDD` | backend |
-| `documents[].confidential` | yes | `true`/`false` metadata flag (a label only) | backend |
-| `documents[].restricted` | yes | `true` → export writes the restricted ACL (§7); `false` → inherit | backend / rules |
-| `documents[].acl_group` | if restricted | the group allowed to open it (e.g. `HR Medical`) | backend / rules |
-| `documents[].tags[]` | optional | free-text tags, may repeat | backend |
-| `documents[].content` | yes | where the PDF content comes from (the LLM-written text / rendered PDF) | backend / LLM step |
-| `config.category` | yes | the Content Server category to file under (§6) | rules config |
-| `config.base_path` | yes | where the import server finds the PDFs on its own disk | environment setting |
+| `employee.employee_id` | yes | the dossier's number, matches the folder | case: `dossier.employee_number` |
+| `employee.full_name` / `job_title` / `department` | yes | folder title + description | case: the employee persona and their employment |
+| `documents[]` | yes | one entry per document | case: `documents` |
+| `documents[].document_type` | yes | the domain **key**, e.g. `medical_check` | case: `metadata.document_type` |
+| `documents[].title` / `description` | yes | document node title + description | derived: the **same source as the PDF templates** (BR-00 gap G4 → GD-07) — not stored in the case model |
+| `documents[].document_date` | yes | **ISO 8601** `YYYY-MM-DD` | case: `metadata.document_date` |
+| `documents[].confidential` | yes | `true`/`false` metadata flag (a label only) | case: `metadata.confidential` |
+| `documents[].restricted` | yes | `true` → restricted ACL (§7); `false` → inherit | `rules.db`: the rule for this document type |
+| `documents[].acl_group` | if restricted | the group allowed to open it | `rules.db`: the rule for this document type |
+| `documents[].tags[]` | optional | free-text tags, may repeat | case: `metadata.tags` |
+| `documents[].content` | yes | the rendered PDF (`source: "file"`, `path`) — or `source: "text"` + `body` for the demo/tests | the render step after Fill |
+| `config.category` | yes | Content Server category (§6) | `rules.db`: `domain.oc_category` |
+| `config.document_types` | yes | key → readable label for the `Document Type` attribute | domain configuration |
+| `config.acl_defaults` | optional | permission strings (§7) | `rules.db`; default = the mock's values |
+| `config.base_path` | yes | where the import server finds the PDFs | environment setting |
 
-Everything export needs is in this one object. If a field it needs is missing, export **blocks** — it never guesses (same principle as the validation layer).
+`restricted`, `acl_group`, titles and descriptions are **not** in the case model: they are rules or derived text, not facts of the dossier (database decision, 30 Nov). If a field export needs is missing, export **blocks** — it never guesses.
 
 ---
 
 ## 2. What this document is
 
-This is the **contract** our generator must follow so the data it produces imports cleanly into OpenText Content Server. It is the single agreed target: the backend produces a case that matches §1; the exporter (me) writes it out in the shape below; validation (Valentin) checks against the rules in §9.
+The **contract** for the package our generator writes so it imports cleanly into OpenText Content Server: the case model validates the dossier, BR-00a builds the §1 input, the exporter writes the shape below and self-checks it against §9.
 
-"Import" happens through **OpenText Object Importer** — a tool that reads one `import.xml` file and creates the folders, documents and their metadata (the data *about* each document) inside Content Server. So our job is to produce that `import.xml` plus the PDF files it points to.
+"Import" happens through **OpenText Object Importer**, which reads one `import.xml` and creates the folders, documents and their metadata (the data *about* each document) in Content Server. So export produces that `import.xml` plus the PDF files it points to.
 
 ---
 
 ## 3. The output package
 
-The exporter produces one folder:
-
 ```
-export/
+<out_dir>/
 ├── import.xml          the instructions file
-└── files/              the generated PDF documents
+└── files/              the PDF documents
     ├── 100101_employment_contract.pdf
     ├── 100101_payslip.pdf
+    ├── 100101_payslip_2.pdf          ← a second payslip in the same dossier
     ├── 100101_medical_check.pdf
     ├── 100101_performance_appraisal.pdf
     └── 100101_training_certificate.pdf
 ```
 
-- **PDF file name rule:** `{EmployeeID}_{document_type}.pdf`, lower-case, words joined by `_` (e.g. `100101_medical_check.pdf`).
-- `import.xml` creates the folders first, then the documents (order matters — a document can't be placed in a folder that doesn't exist yet).
+- **PDF file name rule:** `{EmployeeID}_{document type key}.pdf` (e.g. `100101_medical_check.pdf`). A type that occurs more than once in a dossier (monthly payslips) numbers the next ones: `_2`, `_3`, …
+- `import.xml` creates the folders first, then the documents.
 
 **Target structure after a successful import:**
 
@@ -118,13 +121,11 @@ Enterprise
         └── Training Certificate
 ```
 
-One **HR Dossier** (an employee's personnel file) = one folder. The PoC must generate **one** such dossier that imports without errors; the design must allow many.
+One **HR Dossier** (an employee's personnel file) = one folder. The PoC must generate one dossier that imports without errors; the design allows many.
 
 ---
 
 ## 4. The XML shape — one worked example
-
-Everything sits inside one `<import> … </import>` block. Each `<node>` is one instruction (one folder or one document).
 
 **A folder node:**
 
@@ -136,7 +137,7 @@ Everything sits inside one `<import> … </import>` block. Each `<node>` is one 
 </node>
 ```
 
-**A document node (the full shape we must produce):**
+**A document node:**
 
 ```xml
 <node type="document" action="create">
@@ -158,169 +159,162 @@ Everything sits inside one `<import> … </import>` block. Each `<node>` is one 
     <attribute name="Confidential">TRUE</attribute>
     <attribute name="Tags">medical</attribute>
     <attribute name="Tags">health</attribute>
+    <attribute name="DataType">SYNTHETIC</attribute>
   </category>
 </node>
 ```
 
-`{BASE_PATH}` comes from `config.base_path` in the input case (§1) — the client's example uses `C:\OI\mock-import-dossier\files`. It is a **setting**, not a fixed value, so it changes per environment.
+`{BASE_PATH}` comes from `config.base_path`: a setting per environment, not a fixed value.
 
 ---
 
 ## 5. Field reference — document node (output)
 
-"Location level separator" is the colon `:` — it means folder-inside-folder.
+The colon `:` in a location means folder-inside-folder.
 
 | Field | Required? | Format / allowed values | Source |
 |---|---|---|---|
 | `type` | yes | always `document` | fixed |
 | `action` | yes | always `create` (PoC) | fixed |
-| `location` | yes | `Enterprise:HR Dossiers:{EmployeeID} {Full Name}` | from case |
-| `title` | yes | the document type name | from case |
-| `description` | yes | one short line | from case |
-| `file` | yes | `{BASE_PATH}\{EmployeeID}_{type}.pdf` | exporter |
+| `location` | yes | `Enterprise:HR Dossiers:{EmployeeID} {Full Name}` | input |
+| `title` | yes | the document's title | input |
+| `description` | yes | one short line | input |
+| `file` | yes | `{BASE_PATH}\{file name, §3}` | exporter |
 | `mime` | yes | always `application/pdf` | fixed |
-| `created` / `modified` | yes | `YYYYMMDD` | from case |
+| `created` / `modified` | yes | `YYYYMMDD`, converted from the ISO `document_date` | exporter |
 | `createby` / `owner` | yes | `hr.admin` (PoC default) | fixed |
-| `acl` | only if `restricted` | see §7 | from case `restricted` + `acl_group` |
-| `category` + `attribute` | yes | see §6 | from case + rules config |
+| `acl` | only if `restricted` | see §7 | input |
+| `category` + `attribute` | yes | see §6 | input + config |
 
 ---
 
-## 6. The metadata — now configurable (changed in v2)
+## 6. The metadata
 
-"Metadata" = the fields *about* each document, held in a **category** (a form with fields). For the **HR domain** the category is:
+"Metadata" = the fields *about* each document, held in a **category**. For the HR domain the category is `Content Server Categories:HR Document`, and every document carries:
 
-`Content Server Categories:HR Document`
-
-and every document carries these attributes:
-
-| Attribute | Format / values | Notes |
+| Attribute | Format / values | Source |
 |---|---|---|
-| Employee ID | 6 digits (e.g. 100101) | must match the folder's employee |
-| Document Type | one of the configured types (HR default below) | from the domain config |
-| Document Date | `YYYYMMDD` | the real date on the document |
-| Confidential | `TRUE` / `FALSE` | a flag only — does **not** by itself restrict access |
-| Tags | free text, **can repeat** | e.g. two `<attribute name="Tags">` lines |
+| Employee ID | the dossier number (HR: 6 digits, e.g. 100101) | input `employee.employee_id` |
+| Document Type | the readable **label** of the type key, e.g. `Medical Check` | `config.document_types[key]` |
+| Document Date | `YYYYMMDD` | input `document_date`, converted |
+| Confidential | `TRUE` / `FALSE` | input |
+| Tags | free text, **can repeat** | input |
+| DataType | always `SYNTHETIC` | fixed — approved by AMEXIO (30 Nov) so generated data can never be mistaken for real data |
 
-**v2 change — configurable, not hard-coded.** Terence's direction is that the generator should be driven by configuration rather than a fixed HR schema: the **document types, the category, and the attribute list** are read from the **rules config** (stored in `rules.db`), so a new domain is a new config entry, not a code change. The exporter treats the category + attribute list as **data it is handed**, not values baked in.
+The category, the document types and their labels come from the **domain configuration** (`rules.db`), not from code: a new domain is a new configuration, not an exporter change.
 
-- **HR default document types** (the set we build and prove first): Employment Contract · Payslip · Medical Check · Performance Appraisal · Training Certificate.
-- **The concrete attribute list and real category/group names for the client's live Content Server are still owed by Amexio** (see §10) — until those arrive we build against the mock import package's names and keep them configurable.
+**HR document types:** `employment_contract` · `payslip` · `medical_check` · `performance_appraisal` · `training_certificate` (the mock's five; the case model's full HR list may add more, each needs a label).
 
-**Important distinction (unchanged):** `Confidential` is just a label in the metadata — it does **not** lock the file. Actual access locking is done by the ACL (§7). In the client's mock example, contracts and payslips are marked `Confidential=TRUE` but only **medical** documents get the restricted ACL.
+**Still owed by AMEXIO:** the real category, attribute, user and group names of their live Content Server (§10). Until then we use the mock's names, kept configurable.
+
+**Confidential is not a lock.** It is a label in the metadata; access is locked by the ACL (§7). In the mock, contracts and payslips are `Confidential=TRUE`, but only the medical check gets the restricted ACL.
 
 ---
 
-## 7. Permissions (ACLs) — the real model (updated from OpenText docs + Terence)
+## 7. Permissions (ACLs)
 
-"ACL" = access control list = who may open the document. An `<acl>` line names **who** (a `user`, a `group`, or `standard="world"` for everyone) and a **permission string** of `1`/`0` switches.
+"ACL" = access control list = who may open the document. An `<acl>` line names **who** (a `group`, a `user`, or `standard="world"` for everyone) and a **permission string** of `1`/`0` switches.
 
-**Permissions come from the document TYPE, not per document.** Terence confirmed: each document type is auto-linked to a rule, so e.g. every *Medical Check* gets the same permissions. In our build that mapping lives in the **rules config** (`rules.db`); the exporter just writes whatever the rule resolved to. The default `world` group gets no access unless a rule grants it.
+**Permissions come from the document type, not per document** (Terence, 26 Oct): every *Medical Check* gets the same permissions. That rule lives in **`rules.db`**; BR-00a writes it into the input as `restricted` + `acl_group`, and the exporter writes what it receives. The default `world` group gets no access unless a rule grants it.
 
 **The permission string (OpenText 26.2, §5.1) — ten positions:**
 
 | Pos | Right | | Pos | Right |
 |---|---|---|---|---|
-| 1 | See node (it exists) | | 6 | Add items — **containers only; 0 for documents** |
+| 1 | See node | | 6 | Add items — containers only; 0 for documents |
 | 2 | See contents (open/view) | | 7 | Delete versions |
 | 3 | Modify | | 8 | Delete node |
 | 4 | Edit permissions | | 9 | Reserve node |
-| 5 | Edit attributes | | 10 | Add major version / open-download latest |
+| 5 | Edit attributes | | 10 | Add major version |
 
-So a group that may open a document needs at least positions 1–2 on.
+**9 or 10 digits:** the mock uses 9 (`111111100`), the 26.2 docs list 10. AMEXIO (30 Nov): keep 9 for now; it is configurable. The exporter uses `config.acl_defaults`, so a change is one setting, not code.
 
-> **⚠ Open discrepancy (for Terence — §10).** The client's mock `import.xml` uses a **9-digit** string (`111111100`); the OpenText 26.2 spec above says **ten** positions. The two don't agree. The exporter **reproduces the mock (9 digits) by default** so it rebuilds the example one-to-one, but the value is configurable — once Terence confirms the correct length and the exact bits for `HR Medical`, we change one config line, not code.
+**Two patterns:**
 
-**Two patterns we build (both rule-driven):**
-
-- **Restricted** (default example: **Medical Check**): only the named group may open it; `world` gets nothing.
+- **Restricted** (HR default: Medical Check): only the named group may open it; `world` gets nothing.
   ```xml
   <acl group="HR Medical" permissions="111111100"></acl>
   <acl standard="world" permissions="000000000"></acl>
   ```
-- **Normal** (other types): no `<acl>` line — the document inherits the folder's permissions. *(Confirm with Terence whether inherit is acceptable — §10.)*
-
-The permission string is set in `config.acl_defaults` (or per-document), so it is never baked into the exporter.
+- **Normal** (the other types): no `<acl>` line — the document inherits the folder's permissions.
 
 ---
 
 ## 8. Scope — supported now vs later
 
-**Supported in v2 (PoC):**
-- `create` action for folders and documents.
-- The HR document types (configurable set; English titles).
-- A category + attribute list **read from config**, not hard-coded.
-- The two ACL patterns (restricted / normal), driven by the case.
-- Configurable `BASE_PATH` for the `<file>` location.
-- A frozen **backend → export JSON contract** (§1) so export builds independently.
+**Supported (PoC):**
+- `create` for folders and documents.
+- Any configured document types, with labels and category from configuration.
+- The two ACL patterns, from the rule per document type.
+- ISO dates in, `YYYYMMDD` out; `DataType = SYNTHETIC` on every document.
+- Numbered file names for repeated types.
+- Configurable `BASE_PATH` and permission strings.
 
-**Deferred (listed so nothing is lost):**
-- Other actions: `sync`, `update`, `addversion`, `delete`.
+**Deferred:**
+- `versioncontrol` / `versiontype MAJOR` (the mock uses it on the contract).
+- Other actions: `update` (the mock's third step changes the payslip description), `sync`, `addversion`, `delete`.
 - Second-language (Dutch) titles.
-- Version control (`<versioncontrol>` / major versions).
-- Other domains (insurance, criminal) — plug in via a new rules config (category + attributes), no exporter rewrite.
-- Async/queued hand-off between services (synchronous is enough at PoC volume).
+
+**Consequence:** until `versioncontrol` and the `update` step are built, **the 100101 package does not match the mock `import.xml` one-to-one.** The difference is exactly those two items (BR-00 §8); everything else is reproduced.
 
 ---
 
-## 9. Validation rules (what makes our output valid)
+## 9. Validation rules
 
-The exporter self-checks these before saving, and Valentin's validation layer verifies them. Export is **blocked** if any fail:
+**The case model is the only validator of the case** (DB-01, 30 Nov): only a validated `Case` reaches BR-00a and export. The exporter then checks two things and **blocks** if either fails.
 
-1. `import.xml` is well-formed and parses as XML.
-2. Every `<file>` referenced exists in `files/`, and every PDF in `files/` is referenced — no orphans.
-3. All folders used in a document's `<location>` are created earlier in the file (folders before documents).
-4. Every required field in §5 is present on every node.
-5. All dates are valid real dates in `YYYYMMDD` form.
-6. Category name matches the configured category; all configured attributes present; `Confidential` is `TRUE`/`FALSE`; `Document Type` is one of the configured types; `Employee ID` matches its folder.
-7. Special characters in titles/descriptions are XML-safe (`&` → `&amp;`, or wrapped in `<![CDATA[ … ]]>`).
+**Input (rule 9):** the §1 input is complete — every required field is there, `document_date` is an ISO date, and every `document_type` has a label. This does not re-validate the case; it only refuses to guess a missing value.
+
+**Package (rules 1–8)** — the exporter's self-check on what it wrote:
+
+1. `import.xml` is well-formed XML.
+2. Every `<file>` exists in `files/`, and every PDF in `files/` is referenced — no orphans.
+3. Every folder used in a document's `<location>` is created earlier in the file.
+4. Every required field of §5 is present on every node.
+5. All dates are real dates in `YYYYMMDD`.
+6. The category name matches the configured category; all attributes are present; `Confidential` is `TRUE`/`FALSE`; `Document Type` is a configured label; `Employee ID` matches the folder; `DataType` is `SYNTHETIC`.
+7. Titles and descriptions are XML-safe (the XML writer escapes them).
 8. `mime` is `application/pdf`.
-9. **(input-side)** the incoming `case.json` has every field §1 marks required; a missing field blocks export rather than being guessed.
 
-> **No sandbox — and a real test import is now uncertain.** Terence's latest reply: there's no easy way to stand up a Content Server without a demo licence, so even an on-request test import is not guaranteed — he is checking what their infrastructure allows. So for now "valid" means it passes §9 here and matches the OpenText control-file spec (the docs are in `Amexio/opentext-documentation/`). Treat a real import as owed, not scheduled.
-
----
-
-## 10. Open items — to confirm with the client (my action, as AMEXIO contact)
-
-**Most time-sensitive (Terence asked for a reminder if not sent by end of week):**
-1. **An example export / the attribute schema (XSD or "maximum" attribute set)** and the real category, attribute, user and group names for their live Content Server. Confirmed owed; the AI will propose the attribute list from an example export, so this unblocks the configurable-schema step. *(The import-side schema = the `import.xml` we already have.)*
-
-**Needed to lock permissions:**
-2. **Permission string length — 9 vs 10 digits** (see §7). The mock uses 9; the 26.2 docs say 10. Confirm the correct length and the exact bits for `HR Medical` (and whatever other restricted types exist).
-3. **Which access rights apply to payslips and contracts** — Terence noted these must be configurable (not every client has those types).
-
-**Lower priority:**
-4. **Employee ID rules** — any required range/format beyond "6 digits"?
-5. **`BASE_PATH` at import time** — confirm the server expects Windows `C:\OI\…` paths (we default to that, kept configurable).
-
-**Answered by Terence (26 Oct reply) — folded in, no longer open:**
-- Content Server *can* store/search our document types — it's a matter of configuring the types there, then filling them. ✅
-- Document count must be configurable across extremes (10 → 1,000,000). ✅ design accommodates this.
-- "Good enough" = cover as many different dossiers / roles / configurations as possible, not manual review of every file. ✅
-- AI = Claude, but **minimise API calls / token spend** (token optimisation is a later-sprint topic) → reinforces the `rules.db` "write the rule once, reuse it" approach.
-- Sandbox test import — uncertain (see §9).
+**No real test import yet.** There is no sandbox; a test import depends on AMEXIO's infrastructure. Until then "valid" means it passes §9 and matches the Object Importer spec. The `import_errors` KPI stays empty until AMEXIO runs one.
 
 ---
 
-## 11. What this unlocks for the team
+## 10. Open items with AMEXIO (my action, as client contact)
 
-- **Backend (Giulia + Valentin):** the case it must emit is now fixed — the `case.json` in §1. Build the case model and validation to produce exactly that object.
-- **LLM step (Robin):** write document text with ID placeholders; the real values come from the case model, and the content feeds `documents[].content`.
-- **Validation (Valentin):** §9 is the checklist, now including the input-side check (rule 9).
-- **Me (export):** build the exporter against the frozen `case.json` behind a stub, prove it produces a package that passes §9, then swap the stub for the real backend call and run a client test import.
+1. **The real names** of their live Content Server: category, attributes, users, groups (or an example export / XSD). Owed.
+2. **Access rights for payslips and contracts** — configurable per type; which rule does AMEXIO want?
+3. **A test import** of a delivered package, to get the import errors (KPI) and prove the package.
+
+**Answered:**
+- Permission string: keep 9 digits, configurable (30 Nov).
+- `DataType = SYNTHETIC` attribute: approved (30 Nov).
+- Content Server can store and search our document types once they are configured there (26 Oct).
+- Document count must be configurable from 10 to 1,000,000 (26 Oct).
+- "Good enough" = cover as many different dossiers, roles and configurations as possible (26 Oct).
 
 ---
 
-## 12. Reference implementation (built 1 Nov)
+## 11. What this asks of the team
 
-A runnable, **zero-dependency** exporter now implements this contract — `Amexio/exporter/`:
-`exporter.py` (the module), `sample_case.json` (the frozen §1 case), `self_test.py`, and a generated `export/` package.
-It builds `import.xml` + the 5 watermarked PDFs from the sample case, enforces the §9 checks, and **blocks on bad input** (missing fields, impossible dates, malformed IDs, unknown document types, restricted-without-group). No backend needed.
+- **Giulia + Stylianos (BR-00a):** the one function from validated `Case` + `rules.db` to the §1 input, with a test on reference dossier 100101. Who writes and who tests: to agree.
+- **Daniel (GD-07):** titles and descriptions from the same source as the PDF templates (BR-00 gap G4), so the PDF and `import.xml` say the same thing.
+- **Mike (orchestration):** call `export_case` after the chain, then `save_export` in the database.
+- **Stylianos:** the deferred mock features (§8) and the open items with AMEXIO (§10).
+
+---
+
+## 12. Reference implementation
+
+`export/` in the team repo (standard library only):
+
+| File | What |
+|---|---|
+| `export/exporter.py` | `export_case(input, out_dir)`: PDF writer, `import.xml` builder, §9 checks |
+| `export/sample_case.json` | the §1 input for 100101 |
+| `export/test_exporter.py` | pytest: the package, the v3 changes, permissions, 9 blocked inputs — runs in CI |
 
 ```bash
-python3 exporter.py sample_case.json export   # build the package
-python3 self_test.py                          # prove the checks pass AND block bad cases
+python -m export.exporter export/sample_case.json out/
+python -m pytest export
 ```
-
-Integration later = swap the sample case for the real backend call. Still owed before this is "done": a real OpenText test import by Amexio, and the real category / attribute / group names.
