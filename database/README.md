@@ -8,47 +8,50 @@
 | `schema_rules.sql` | `rules.db`: domain, template, template_field, template_edit, edit_target |
 | `schema_case.sql` | `case.db`: run, upload, step_log, dossier, review, export_package + the dossier tables (case model v2.1) |
 | `db.py` | the only place that opens a database. Also: ISO-date check, `new_run`, `approve_run`, `set_run_status`, `log_step`, `set_dossier_status`, `save_review`, `save_export`, `kpis` |
-| `case_store.py` | `save_case_db` / `load_case_db`: a `Case` in and out, one transaction. `save_domain` / `load_domain`: a `DomainConfig` in rules.db |
-| `test_db.py` | C1, C3, C4, C5 (KPIs) and the helpers. Standard library only |
-| `test_case_store.py` | C2: all 18 demo cases + reference dossier 100101 round-trip. Needs the repo's `requirements.txt` |
-| `test_database.py` + `conftest.py` | run both scripts under `python -m pytest` (CI) |
+| `case_store.py` | `save_case_db` / `load_case_db`: a `Case` in and out, one transaction. `load_run_db`: every case of a run. `save_domain` / `load_domain`: a `DomainConfig` in rules.db |
+| `test_db.py` | pytest: C1, C3 (each refusal names its rule), C4, C5 (KPIs), the helpers |
+| `test_case_store.py` | pytest: C2 for all demo cases, 100101, a second domain (insurance claim), a whole run, the domain config |
 
-## Setup (2 minutes)
+## Setup
 
 ```bash
-# from the repo root:
-pip install -r requirements.txt                  # only for case_store.py (pydantic); db.py needs nothing
-cd database
-python3 test_db.py                               # ALL TESTS PASSED
-python3 test_case_store.py                       # ALL TESTS PASSED (uses ../case_model)
-python3 -c "import db; db.init('rules'); db.init('case')"   # creates data/rules.db and data/case.db
+pip install -r requirements.txt            # from the repo root; db.py itself needs nothing
+python -m pytest database                  # or the whole repo: python -m pytest
+python -c "from database import db; db.init('rules'); db.init('case')"   # creates database/data/*.db
 ```
 
 Another place for the files: `DATABASE_URL=sqlite:////path/to/folder`. Postgres later: only `db.py` changes (`connect` raises `NotImplementedError` for anything but sqlite today).
 
-## How the app uses it
+## How the pipeline uses it
+
+The run is created and approved before the chain starts (team rule, 24 Nov). `run_chain` gets the `run_id` of an approved run and only reports into it:
 
 ```python
-import db
-from case_store import save_case_db, load_case_db
+from database import db
+from database.case_store import save_case_db, load_run_db
 
 conn = db.init("case")
 run_id = db.new_run(conn, "T-HR-1", 1, dossier_count=20, docs_requested=100)   # GEN-2026-0001
 db.approve_run(conn, run_id, "stylianos")                                       # human check 1
+
+# inside run_chain(run_id, ...):
 db.set_run_status(conn, run_id, "generating")
-for line in result.trace:                     # pipeline RunResult.trace (TraceLine)
+for line in result.trace:                                 # pipeline TraceLine
     db.log_step(conn, line.model_dump())
 for case in result.cases:
     save_case_db(conn, case, run_id)
-db.record_corrections(conn, run_id, result.corrections)                       # AI fixes per dossier
+db.record_corrections(conn, run_id, result.corrections)   # AI fixes per dossier
+db.set_run_status(conn, run_id, "done", docs_made=...)
+
+cases = load_run_db(conn, run_id)                         # the whole run back, case-number order
 db.save_review(conn, case_id, "approve", picked_as="random_sample", reviewer="olga")  # human check 2
-db.kpis(conn, run_id, possible_combinations=36)                                 # Mike's 12 KPIs
+db.kpis(conn, run_id, possible_combinations=36)           # Mike's 12 KPIs
 ```
 
 ## Rules
 
 - **Portable (C4):** no SQLite-only SQL (the test scans for it), booleans as 0/1, JSON as TEXT read in Python, dates checked in Python, IDs made by code. Money is stored as text (`"4350.00"`), because SQLite's NUMERIC would turn some amounts into floats.
-- **The case model is the source of truth.** The database checks structure: keys, links, the SYNTHETIC flag, and check 1 before a run. Lists that depend on the domain (roles, event types, document types) are checked by the case model before `save_case_db`. A CHECK with HR's values would refuse every other domain (case model v2.0).
+- **The case model is the source of truth.** The database checks structure: keys, links, the SYNTHETIC flag, and check 1 before a run. Lists that depend on the domain (roles, event types, document types, contract types) are checked by the case model before `save_case_db`; the SQL holds none of them (tested with an insurance-claim case). A CHECK with HR's values would refuse every other domain (case model v2.0).
 - **Pipeline stages** (`db.STAGES`) are checked in `log_step`, not with a CHECK, because the list will grow. Today: steps 1–9 of the pipeline contract §3, by the names the trace writes (`personas` … `fill`, `export`).
 
 ## Changes against Giulia's 17 Nov list (found by the round-trip test on the real fixtures)
@@ -76,4 +79,3 @@ db.kpis(conn, run_id, possible_combinations=36)                                 
 
 - **A real run:** C2 is tested on the 18 fixtures, not yet on a live 20-dossier run of the chain.
 - **Variety covered** needs the number of possible (role, document type) pairs from the domain config, so `kpis()` takes it as an argument.
-- **A non-HR domain** is supported by the design but not tested (the repo registers only HR).
