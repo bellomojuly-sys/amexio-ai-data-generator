@@ -28,6 +28,8 @@ from pathlib import Path
 from typing import Callable
 
 from case_model.storage import save_case
+from database import db
+from database.case_store import save_case_db
 
 from . import fake_answers
 from .cm_id import cm_id
@@ -123,11 +125,19 @@ def _type_name(t) -> str:
 
 def run_chain(request: RunRequest, llm: LLMClient | None = None, out_dir=None,
               run_id: str = "GEN-2026-0001", seed: int = 0,
-              stages: list[Stage] = STAGES) -> RunResult:
+              stages: list[Stage] = STAGES, conn=None) -> RunResult:
     """Run steps 1–8 on ``request``. Without ``llm``, ``options.fake_llm`` must
     be true and the run uses ``FakeLLM`` with the deterministic fake answers.
     With ``out_dir``, the cases are saved there (one folder per case) only after
-    every step succeeded."""
+    every step succeeded.
+
+    With ``conn`` (an open ``case.db``, DB-03), ``run_id`` must name a run that a
+    person already approved (decision B): the run goes to ``generating``, every
+    trace line is written to ``step_log`` as soon as its step ends, and only
+    after every step succeeded are the cases saved and the run set to ``done``.
+    A failed step leaves its trace and the status ``failed``, and no cases."""
+    if conn is not None:
+        _start_run(conn, run_id)
     if llm is None:
         if not request.options.fake_llm:
             raise ChainError("request", "no LLM client given and options.fake_llm is false")
@@ -137,6 +147,7 @@ def run_chain(request: RunRequest, llm: LLMClient | None = None, out_dir=None,
     trace: list[TraceLine] = []
     for stage in stages:
         calls_before = len(llm.calls)
+        lines_before = len(trace)
         start = time.perf_counter()
         error = None
         try:
@@ -162,8 +173,13 @@ def run_chain(request: RunRequest, llm: LLMClient | None = None, out_dir=None,
                                    ok=error is None,
                                    ms=int((time.perf_counter() - start) * 1000),
                                    error=None if error is None else str(error)))
+        if conn is not None:
+            for line in trace[lines_before:]:       # logged now: the dashboard sees the run live
+                db.log_step(conn, line.model_dump())
         if error is not None:
             error.trace = trace
+            if conn is not None:
+                db.set_run_status(conn, run_id, "failed")
             raise error
         state.out[stage.name] = value
 
@@ -172,5 +188,29 @@ def run_chain(request: RunRequest, llm: LLMClient | None = None, out_dir=None,
         out = Path(out_dir)
         for case in final.cases:
             save_case(case, out / case.case_number)
+    if conn is not None:
+        _save_run(conn, run_id, final.cases)
     return RunResult(run_id=run_id, status="ok", cases=final.cases,
                      corrections=final.corrections, trace=trace)
+
+
+def _start_run(conn, run_id: str) -> None:
+    """Only an approved run may generate (human check 1, decision B)."""
+    row = conn.execute("SELECT status FROM run WHERE run_id = ?", (run_id,)).fetchone()
+    if row is None:
+        raise ChainError("request", f"run {run_id} is not in the database")
+    if row["status"] != "approved":
+        raise ChainError("request", f"run {run_id} is {row['status']}, not approved")
+    db.set_run_status(conn, run_id, "generating")
+
+
+def _save_run(conn, run_id: str, cases) -> None:
+    """Every case of a finished run, then the run is done. Each case is saved in its
+    own transaction (save_case_db); if one fails, the run is marked failed."""
+    try:
+        for case in cases:
+            save_case_db(conn, case, run_id)
+    except Exception:
+        db.set_run_status(conn, run_id, "failed")
+        raise
+    db.set_run_status(conn, run_id, "done", docs_made=sum(len(c.documents) for c in cases))
