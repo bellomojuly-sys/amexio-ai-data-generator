@@ -125,7 +125,7 @@ CREATE TABLE employment (
     position         TEXT NOT NULL,
     department       TEXT NOT NULL,
     start_date       TEXT NOT NULL,
-    contract_type    TEXT NOT NULL CHECK (contract_type IN ('Permanent','Temporary')),
+    contract_type    TEXT NOT NULL,                     -- the domain's contract types (case model)
     hours            REAL NOT NULL CHECK (hours > 0),
     salary_amount    TEXT NOT NULL,                     -- exact decimal as text; SQLite NUMERIC would make 4350.10 a float
     salary_currency  TEXT NOT NULL CHECK (length(salary_currency) = 3),
