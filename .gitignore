@@ -13,3 +13,6 @@ generated_mock_data/
 
 # local database files (database/README.md)
 database/data/
+
+# monitoring demo database (python -m monitoring.seed_demo)
+monitoring/demo_data/
