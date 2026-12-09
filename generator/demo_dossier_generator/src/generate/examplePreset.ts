@@ -41,12 +41,17 @@ export const EXAMPLE_EMPLOYEES: Employee[] = [
   { ...base, id: "100104", firstName: "Lisa", lastName: "van den Berg", department: "Finance", position: "Financial Controller", hireDate: "2020-06-01", startSalary: 5100 },
 ];
 
-const examStory = (employeeId: string, course: string, rating: "Meets expectations" | "Exceeds expectations"): Storyline => ({
+const examStory = (
+  employeeId: string,
+  course: string,
+  rating: "Meets expectations" | "Exceeds expectations",
+  signedBy?: string,
+): Storyline => ({
   employeeId,
   events: [
     { type: "training", date: "2026-02-20", course, durationDays: 2 },
     { type: "medical_check", date: "2026-04-14", result: "Fit for work" },
-    { type: "appraisal", year: 2026, rating },
+    { type: "appraisal", year: 2026, rating, ...(signedBy ? { signedBy } : {}) },
   ],
 });
 
@@ -56,7 +61,8 @@ export function examplePreset(): DossierSet {
     config: exampleConfig(),
     employees: EXAMPLE_EMPLOYEES.map((e) => ({ ...e })),
     storylines: {
-      "100101": examStory("100101", "Secure Coding Fundamentals", "Exceeds expectations"),
+      // BR-09: in AMEXIO's 100101 the appraisal (EVT-004) is signed by the manager, P002 (BR-00 fact sheet).
+      "100101": examStory("100101", "Secure Coding Fundamentals", "Exceeds expectations", "P002"),
       "100102": examStory("100102", "Employment Law Update", "Meets expectations"),
       "100103": examStory("100103", "Health & Safety Training", "Meets expectations"),
       "100104": examStory("100104", "IFRS Reporting Essentials", "Exceeds expectations"),
