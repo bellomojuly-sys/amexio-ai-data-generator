@@ -23,6 +23,7 @@ are below, so they can be checked and defended.
 | 6 | AMEXIO's import package (PDFs and `import.xml`) in the export, made by v1's export | this folder: `v1_export/entry.ts`, `build_v1_export.mjs`; `demo_bridge.export_files` | done |
 | 7 | Following `main` after the backend handover (backend-v0.1, case model v2.1) | `pipeline/llm.py`, `pipeline/placeholders.py`, `pipeline/generation.py`, `demo_bridge.py`; section 7 | done |
 | 8 | Rebased on `main` (2 Dec): case model v2.2, Valentin's Dates & participants and Fill, the database | section 8 | done |
+| 9 | Split into PR A (`pipeline/`) and PR B (this folder), on the rewritten `main` (9 Dec) | section 9 | done |
 
 ## 1 · The LLM provider
 
@@ -541,6 +542,32 @@ sheet (#18). The old branch is kept as `backup/demo-generator-before-rebase-2026
 - **AMEXIO's 100101:** a v2 run signs every appraisal of 100101, 2026
   included, with P002, AMEXIO's manager; a v2 test pins it. v1 and its
   fixtures stay frozen.
+
+## 9 · Split into two PRs (9 Dec)
+
+`main` was rewritten on 9 Dec (Stylianos corrected the author of his
+database commits; the code is the same), so the branch was rebased again,
+and split as asked in review:
+
+- **PR A, branch `robin/pipeline-generation`:** `pipeline/` only. The LLM
+  client (`AnthropicLLM`, `create_llm`), the three prompts in
+  `generation.py`, `placeholders.py`, their tests, and the expected step in
+  Valentin's chain test (section 8). It is merged first.
+- **PR B, this branch (`Demo-Generator`, PR #14):** this folder, on top of
+  A. The README parts of the pipeline commits (sections 1 to 3, the key) are
+  here.
+- **`pymupdf==1.26.3`** is in `requirements.txt` (decided 8 Dec), so CI runs
+  the studio tests. It is the version Pyodide ships.
+- **The page and `main`'s database step (DB-03):** `pipeline/chain.py` now
+  imports `database`, which uses `sqlite3`. To run today's code, the page
+  needs `database/` in `python_bundle.json` (`build_bundle.py` bundles
+  `pipeline` and `case_model` only) and Pyodide's `sqlite3` package (in
+  `PACKAGES` and in the page's `loadPackage`). Checked: with both, a fake run
+  in Pyodide gives 10 cases and the export; without `sqlite3` the import
+  fails. Left to Giulia and Daniel, who work on the interface; until then the
+  published page runs the code of 2 Dec. For Monday the demo only exports the
+  ZIP (decided 8 Dec); saving its runs in `case.db` comes later.
+- **BR-09's v1 side** is on its own branch, `robin/br-09-signed-by`.
 
 ### For later
 
