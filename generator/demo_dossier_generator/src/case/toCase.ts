@@ -199,6 +199,7 @@ function caseEvent(
         year: e.year,
         rating: e.rating,
         comment: e.comment ?? null,
+        ...(e.signedBy ? { signed_by: e.signedBy } : {}),
       };
     case "medical_check":
       return {

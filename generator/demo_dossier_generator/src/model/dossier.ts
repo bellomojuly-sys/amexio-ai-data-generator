@@ -63,7 +63,14 @@ export type CareerEvent =
       newHours?: number;
     }
   | { type: "training"; date: ISODate; course: string; durationDays: number }
-  | { type: "appraisal"; year: number; rating: Rating; comment?: string }
+  | {
+      type: "appraisal";
+      year: number;
+      rating: Rating;
+      comment?: string;
+      /** Who signs, as a persona ID of the case (case model v1.2 `signed_by`; BR-09). */
+      signedBy?: string;
+    }
   | { type: "medical_check"; date: ISODate; result: MedicalResult }
   | { type: "absence"; startDate: ISODate; endDate?: ISODate }
   | { type: "termination"; date: ISODate; reason: TerminationReason; noticeDate?: ISODate };
