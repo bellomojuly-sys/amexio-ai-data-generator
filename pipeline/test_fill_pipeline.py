@@ -312,17 +312,21 @@ def test_invalid_placeholder_blocks_generation(
             out_dir=tmp_path
         )
 
-    assert exc.value.stage == "fill"
+    # Contract §7: the placeholder check runs inside complete_as for Part 3, so the
+    # bad placeholder gets one retry there and then stops the run at document_text,
+    # before Fill sees it. Fill's own refusal is tested directly in test_fill.py
+    # (test_invalid_placeholders_are_rejected).
+    assert exc.value.stage == "document_text"
 
-    assert exc.value.kind == "validation"
+    assert exc.value.kind == "llm"
 
     assert "P999" in str(exc.value)
 
     # No partially generated dossiers may be saved.
     assert list(tmp_path.iterdir()) == []
 
-    # Monitoring must record the failure.
-    assert exc.value.trace[-1].stage == "fill"
+    # Monitoring must record the failure: the failed Part 3 call.
+    assert exc.value.trace[-1].stage == "document_text"
 
     assert exc.value.trace[-1].ok is False
 
