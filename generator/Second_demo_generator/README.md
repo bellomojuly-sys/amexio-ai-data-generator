@@ -24,6 +24,7 @@ are below, so they can be checked and defended.
 | 7 | Following `main` after the backend handover (backend-v0.1, case model v2.1) | `pipeline/llm.py`, `pipeline/placeholders.py`, `pipeline/generation.py`, `demo_bridge.py`; section 7 | done |
 | 8 | Rebased on `main` (2 Dec): case model v2.2, Valentin's Dates & participants and Fill, the database | section 8 | done |
 | 9 | Split into PR A (`pipeline/`) and PR B (this folder), on the rewritten `main` (9 Dec) | section 9 | done |
+| 10 | The page runs `main`'s chain again: `database/` and Pyodide's `sqlite3` (10 Dec) | `build_bundle.py`, `site/index.html`; section 10 | done |
 
 ## 1 · The LLM provider
 
@@ -308,7 +309,7 @@ marked as an example, so every step shows real output from the start.
 
 - **The browser runs the backend's own Python.** `site/index.html` loads
   Pyodide (CPython 3.13 compiled to WebAssembly) and writes the repo's
-  `pipeline/` and `case_model/` files into it, unchanged, from
+  `pipeline/`, `case_model/` and `database/` files into it, unchanged, from
   `site/python_bundle.json`. `demo_bridge.py` then calls `run_chain` with the
   first steps only (its `stages` argument), up to a step that returns cases.
   Nothing is ported to JavaScript, so the demo cannot drift from the backend.
@@ -329,7 +330,7 @@ marked as an example, so every step shows real output from the start.
 ### Build and publish
 
 ```
-python generator/Second_demo_generator/build_bundle.py             # after a change in pipeline/ or case_model/
+python generator/Second_demo_generator/build_bundle.py             # after a change in pipeline/, case_model/ or database/
 python generator/Second_demo_generator/build_bundle.py --pyodide   # once: Pyodide into site/pyodide/
 node generator/Second_demo_generator/build_v1_export.mjs          # v1's export into site/v1_export.js (after npm ci in v1's folder)
 ```
@@ -349,7 +350,8 @@ artifact tool). `site/python_bundle.json`, `site/pyodide/` and
   fetches its WebAssembly, standard library and packages. The first version
   hung there; a probe in the page showed "fetch from cdn.jsdelivr.net: blocked,
   WebAssembly: allowed, own files: allowed". So `build_bundle.py --pyodide`
-  copies Pyodide and the five wheels pydantic needs (about 14 MB), plus
+  copies Pyodide and the five wheels pydantic needs (about 14 MB), Python's
+  `sqlite3` (0.6 MB, a separate package in Pyodide; `database/` needs it, section 10), plus
   PyMuPDF for the Example documents step (17 MB, loaded only there), checked
   against the sha256 in Pyodide's lock file, into `site/pyodide/`.
 - **`.zip` and `.whl` are stored as `.wasm`.** The artifact host does not serve
@@ -565,9 +567,42 @@ and split as asked in review:
   `PACKAGES` and in the page's `loadPackage`). Checked: with both, a fake run
   in Pyodide gives 10 cases and the export; without `sqlite3` the import
   fails. Left to Giulia and Daniel, who work on the interface; until then the
-  published page runs the code of 2 Dec. For Monday the demo only exports the
+  published page runs the code of 2 Dec. Done on 10 Dec at Giulia's request
+  (section 10). For Monday the demo only exports the
   ZIP (decided 8 Dec); saving its runs in `case.db` comes later.
 - **BR-09's v1 side** is on its own branch, `robin/br-09-signed-by`.
+
+## 10 · The page runs `main`'s chain again (10 Dec)
+
+PR A (#24), this branch (#14) and BR-09 (#25) are merged into `main`, as
+merge commits, so bringing this branch up to `main` was a fast-forward.
+
+The problem, from section 9: since DB-03, `pipeline/chain.py` imports
+`database`, which uses Python's `sqlite3`. Pyodide ships `sqlite3` as a
+separate package, and the page bundled only `pipeline/` and `case_model/`
+and loaded only pydantic when it starts. So a page built from `main` stopped
+at the import, and the published page stayed on the code of 2 Dec.
+
+The fix, as Giulia asked (10 Dec):
+
+- `build_bundle.py` bundles `database/` too (`BUNDLED`) and copies Pyodide's
+  `sqlite3` wheel (566 KB, no dependencies; in `PACKAGES`).
+- The page loads `sqlite3` together with pydantic when it starts, because
+  `demo_bridge` imports the chain right away. Nothing else in the page
+  changed: the screens are Daniel's work.
+- The page still calls `run_chain` without a connection, so nothing is
+  saved in `case.db`, and the schemas (`database/*.sql`) are not bundled. For
+  Monday the demo exports the ZIP only (decided 8 Dec); saving the runs comes
+  with DB-04.
+- `site/v1_export.js` is rebuilt, so the export runs v1 as it is on `main`
+  (with BR-09's `signedBy`).
+
+Checked: in Pyodide 0.29.3 a fake run gives 10 cases and an export of 50
+files, and without `sqlite3` the import fails. In a headless browser every
+step, the studio and the export run without errors.
+`test_the_page_loads_sqlite3_which_the_database_step_needs` pins the package
+and the page's `loadPackage`. The export still has no import package while
+step 5 gives salaries with cents (team list, point 26).
 
 ### For later
 
