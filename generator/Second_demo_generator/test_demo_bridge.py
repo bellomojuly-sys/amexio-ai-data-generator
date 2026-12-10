@@ -246,11 +246,20 @@ def test_an_unfinished_run_cannot_be_exported():
 def test_the_bundle_holds_every_module_the_demo_imports():
     files = build_bundle.bundle_files()
     for path in ("pipeline/chain.py", "pipeline/generation.py", "pipeline/placeholders.py",
-                 "case_model/lookup.py", "generator/Second_demo_generator/demo_bridge.py",
+                 "case_model/lookup.py", "database/db.py", "database/case_store.py",
+                 "generator/Second_demo_generator/demo_bridge.py",
                  "pipeline/fixtures/run_request.json",
                  "generator/Second_demo_generator/studio_bridge.py", "pdf_template_studio/app.py"):
         assert path in files
     assert [p for p in files if p.startswith("pdf_template_studio")] == ["pdf_template_studio/app.py"]
+
+
+def test_the_page_loads_sqlite3_which_the_database_step_needs():
+    """Pyodide ships sqlite3 as a separate package, and pipeline/chain.py imports
+    database/, which uses it (DB-03): without it the page stops at the import."""
+    assert "sqlite3" in build_bundle.PACKAGES
+    page = (build_bundle.SITE / "index.html").read_text(encoding="utf-8")
+    assert 'py.loadPackage(["pydantic", "sqlite3"]' in page
 
 
 def test_pyodide_is_copied_with_pydantic_and_its_dependencies_only(tmp_path):

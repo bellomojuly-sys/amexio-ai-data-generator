@@ -3,13 +3,15 @@
     python generator/Second_demo_generator/build_bundle.py             # the Python bundle
     python generator/Second_demo_generator/build_bundle.py --pyodide   # and, once, Pyodide
 
-1. ``site/python_bundle.json``: every module of ``pipeline/`` and
-   ``case_model/`` that the demo imports, plus ``demo_bridge.py`` and the two
-   fixtures it reads, each under its path in the repo. The page writes them
+1. ``site/python_bundle.json``: every module of ``pipeline/``, ``case_model/``
+   and ``database/`` that the demo imports (``pipeline/chain.py`` imports
+   ``database`` since DB-03), plus ``demo_bridge.py`` and the two fixtures it
+   reads, each under its path in the repo. The page writes them
    into Pyodide's file system in the same layout, so the browser runs exactly
    the repo's code. Rebuild after any change in those folders.
-2. ``site/pyodide/``: Pyodide itself and the wheels pydantic and PyMuPDF need (PyMuPDF
-   for the Example documents step, Daniel's studio; the page loads it only there). An artifact
+2. ``site/pyodide/``: Pyodide itself and the wheels pydantic, sqlite3 and PyMuPDF need
+   (Pyodide ships Python's ``sqlite3`` as a separate package, and ``database`` needs it;
+   PyMuPDF for the Example documents step, Daniel's studio; the page loads it only there). An artifact
    page may load scripts from Pyodide's CDN, but it may not *fetch* from it,
    and Pyodide fetches its WebAssembly, its standard library and its packages.
    So the page serves these files itself. Downloaded from the CDN (or copied
@@ -40,7 +42,9 @@ OUT = SITE / "python_bundle.json"
 PYODIDE_VERSION = "0.29.3"         # Python 3.13, pydantic 2.12.5 (tests pass on it)
 PYODIDE_CDN = f"https://cdn.jsdelivr.net/pyodide/v{PYODIDE_VERSION}/full/"
 PYODIDE_CORE = ["pyodide.js", "pyodide.asm.js", "pyodide.asm.wasm", "python_stdlib.zip"]
-PACKAGES = ["pydantic", "pymupdf"]  # and what they depend on, from the lock file (PyMuPDF: the studio step)
+PACKAGES = ["pydantic", "sqlite3", "pymupdf"]  # and what they depend on, from the lock file
+#                                               (sqlite3: database/, DB-03; PyMuPDF: the studio step)
+BUNDLED = ("pipeline", "case_model", "database")  # the repo's packages the page writes into Pyodide
 SERVED_AS = ".wasm"                # added to .zip and .whl files (see above)
 
 
@@ -57,7 +61,7 @@ def bundle_files() -> dict[str, str]:
              demo_bridge.AMEXIO_FIXTURE, Path(studio_bridge.__file__).resolve(),
              studio_bridge.STUDIO_APP}
     for name, module in list(sys.modules.items()):
-        if name.split(".")[0] in ("pipeline", "case_model") and getattr(module, "__file__", None):
+        if name.split(".")[0] in BUNDLED and getattr(module, "__file__", None):
             paths.add(Path(module.__file__).resolve())
     return {path.relative_to(ROOT).as_posix(): path.read_text(encoding="utf-8")
             for path in sorted(paths)}

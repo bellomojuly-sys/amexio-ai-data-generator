@@ -356,9 +356,10 @@ async function loadPython() {
     if (typeof loadPyodide !== "function") throw new Error("Pyodide's script (pyodide/pyodide.js) did not load.");
     setLoad("Loading Pyodide…");
     py = await withTimeout(loadPyodide({ indexURL: new URL("pyodide/", location.href).href }), 60, "Loading Pyodide");
-    setLoad("Loading pydantic…");
+    setLoad("Loading pydantic and sqlite3…");
     const problems = [];
-    await withTimeout(py.loadPackage(["pydantic"], { messageCallback: (m) => setLoad(m), errorCallback: (m) => problems.push(m) }), 90, "Loading pydantic");
+    // sqlite3: Pyodide ships it as a separate package; pipeline/chain.py imports database/, which needs it (DB-03)
+    await withTimeout(py.loadPackage(["pydantic", "sqlite3"], { messageCallback: (m) => setLoad(m), errorCallback: (m) => problems.push(m) }), 90, "Loading pydantic and sqlite3");
     if (problems.length) throw new Error(problems.join("\n"));
     setLoad("Loading the pipeline…");
     const bundle = await (await fetch("python_bundle.json")).json();
