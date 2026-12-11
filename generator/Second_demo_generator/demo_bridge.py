@@ -124,34 +124,41 @@ def defaults() -> str:
 
 def run(request_json: str, mode: str, step: str, answers_json: str = "{}", seed: int = 0) -> str:
     """Run the chain up to ``step`` and say what happened, as JSON."""
-    o = _execute(request_json, mode, step, answers_json, seed)
+    return _dumps(run_response(_execute(request_json, mode, step, answers_json, seed)))
+
+
+def run_response(o: dict) -> dict:
     if o["status"] == "invalid":
-        return _dumps({"status": "error", "outputs": {}, "calls": [], "trace": [],
+        return {"status": "error", "outputs": {}, "calls": [], "trace": [],
                        "error": {"kind": "validation", "stage": "request",
-                                 "message": o["message"], "field": None}})
+                                 "message": o["message"], "field": None}}
     calls = _calls(o["llm"], o["trace"], o["answers"], o["marks"])
     if o["status"] == "need_answer":
-        return _dumps({"status": "need_answer", "key": o["need"].key, "prompt": o["need"].prompt,
+        return {"status": "need_answer", "key": o["need"].key, "prompt": o["need"].prompt,
                        "stage": o["stage"], "outputs": _views(o["outputs"]), "calls": calls,
-                       "trace": []})
+                       "trace": []}
     trace = [t.model_dump() for t in o["trace"]]
     if o["status"] == "error":
-        return _dumps({"status": "error", "error": o["error"].body().error.model_dump(),
-                       "outputs": _views(o["outputs"]), "calls": calls, "trace": trace})
-    return _dumps({"status": "ok", "outputs": _views(o["outputs"]), "calls": calls,
-                   "trace": trace, "result": o["result"].model_dump(mode="json")})
+        return {"status": "error", "error": o["error"].body().error.model_dump(),
+                "outputs": _views(o["outputs"]), "calls": calls, "trace": trace,
+                "runId": o["run_id"]}
+    return {"status": "ok", "outputs": _views(o["outputs"]), "calls": calls,
+            "trace": trace, "result": o["result"].model_dump(mode="json")}
 
 
-def _execute(request_json: str, mode: str, step: str, answers_json: str, seed: int) -> dict:
+def _execute(request_json: str, mode: str, step: str, answers_json: str, seed: int,
+             *, llm=None, conn=None, run_id: str = RUN_ID) -> dict:
     """One run of the chain up to ``step``, with every Python object kept."""
     try:
         request = RunRequest.model_validate_json(request_json)
     except ValueError as exc:
         return {"status": "invalid", "message": str(exc)}
     answers = json.loads(answers_json or "{}")
-    llm = FakeLLM(fake_answers.answer) if mode == "fake" else ReplayLLM(answers)
+    if llm is None:
+        llm = FakeLLM(fake_answers.answer) if mode == "fake" else ReplayLLM(answers)
     o = {"request": request, "answers": answers, "llm": llm, "outputs": {}, "trace": [],
-         "marks": [], "stage": None, "result": None, "error": None, "need": None}
+         "marks": [], "stage": None, "result": None, "error": None, "need": None,
+         "run_id": run_id}
     current = {"stage": None}
     stages = []
     for stage in STAGES:          # marks: (stage, number of LLM calls before it)
@@ -161,7 +168,7 @@ def _execute(request_json: str, mode: str, step: str, answers_json: str, seed: i
         if stage.name == STEPS[step]:
             break
     try:
-        o["result"] = run_chain(request, llm=llm, stages=stages, run_id=RUN_ID, seed=seed)
+        o["result"] = run_chain(request, llm=llm, stages=stages, run_id=run_id, seed=seed, conn=conn)
         o["status"], o["trace"] = "ok", o["result"].trace
     except NeedAnswer as need:
         o["status"], o["need"] = "need_answer", need
@@ -206,6 +213,11 @@ def _export_files(request_json: str, mode: str, step: str, answers_json: str,
     if o["status"] != "ok":
         reason = o.get("message") or (str(o["error"]) if o["error"] else "a prompt has no answer yet")
         raise ValueError(f"nothing to export: the run did not finish ({reason})")
+    return files_from_execution(o, request_json, mode, step, seed, model)
+
+
+def files_from_execution(o: dict, request_json: str, mode: str, step: str,
+                         seed: int, model: str) -> dict[str, str]:
     result = o["result"]
     files: dict[str, str] = {}
     with tempfile.TemporaryDirectory() as tmp:
@@ -234,12 +246,12 @@ def _export_files(request_json: str, mode: str, step: str, answers_json: str,
 
 
 def _readme(result, mode: str, model: str, step: str, seed: int, paths: list[str]) -> str:
-    made_by = f"Claude ({model}) on the viewer's Claude account" if mode == "claude" else \
+    made_by = f"Claude ({model})" if mode == "claude" else \
         "the fake model (pipeline/fake_answers.py, options.fake_llm)"
     reached = {"personas": "1-2 (Personas, CM ID)", "events": "1-5 (up to Dates & participants)",
                "documents": "1-8 (all)"}[step]
     lines = [
-        f"{RUN_ID}: a run of the AMEXIO dossier generator v2 (pipeline contract v1.1)",
+        f"{result.run_id}: a run of the AMEXIO dossier generator v2 (pipeline contract v1.1)",
         "",
         f"Exported: {dt.datetime.now().isoformat(timespec='seconds')}",
         f"LLM: {made_by}",
@@ -250,7 +262,7 @@ def _readme(result, mode: str, model: str, step: str, seed: int, paths: list[str
         "                     chain returns them: texts filled, documents written by Fill.",
         f"{PACKAGE}/   AMEXIO's import package made from these cases: import.xml and one",
         "                     PDF per document in files/. Demo stand-in for Export (step 9,",
-        "                     Stylianos): the page runs v1's export, unchanged, on cases/, as",
+        "                     Stylianos): the page runs the TypeScript exporter on cases/, as",
         "                     v1's Configure step does with Open case ZIP. Only for a run",
         "                     through all steps, and only when v1's checks find no error.",
         "package_check.json   whether the package was made, v1's checks (errors and warnings)",
@@ -262,8 +274,8 @@ def _readme(result, mode: str, model: str, step: str, seed: int, paths: list[str
         "steps/               each step's output at its boundary (the contract's JSON shapes)",
         "document_texts.json  the document texts with their placeholders, and as Fill fills them",
         "",
-        "All eight steps are the team's own code. In Claude mode the tokens in trace.json are",
-        "estimates (characters / 4): the page's Claude call reports none.",
+        "Trace token counts come from the provider when available.",
+        "The standalone Claude artifact estimates these counts from the text length.",
         "",
         "The PDFs are v1's (the stand-in for Export). v1 makes one PDF per document a case",
         "holds: the documents Fill wrote (appraisals, contract amendments, termination",

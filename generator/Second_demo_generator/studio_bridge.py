@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 STUDIO_APP = ROOT / "pdf_template_studio" / "app.py"
 STUDIO_FUNCTIONS = ("has_word_boundaries", "is_known_label_text", "document_type", "pdf_lines",
                     "detect_rules", "text_style_at", "text_width", "render_template",
-                    "build_preview", "normalize_name")
+                    "build_preview", "normalize_name", "render_filled_template")
 DOCUMENT_TYPES = get_args(DocumentType)
 
 # Daniel's signature labels -> the case model's document types.
@@ -154,17 +154,28 @@ def detect(files_json: str) -> str:
 
 # --- 2 · Preview -----------------------------------------------------------------------
 
-def preview(path: str, fields_json: str, view: str = "template", page: int = 0) -> str:
-    """One page as a PNG data URL: the original, or the template Daniel's
-    ``render_template`` makes from the fields in use."""
+def preview(path: str, fields_json: str, view: str = "template", page: int = 0,
+            values_json: str = "{}") -> str:
+    """Return a page image and the clickable placeholder locations."""
     s = studio()
     data = Path(path).read_bytes()
     fields = json.loads(fields_json)
     warnings: list[str] = []
+    targets = []
     if view == "template":
-        data, warnings = s.render_template(data, fields)
-    pages, _ = s.build_preview(data, fields, page_number=int(page))
-    return json.dumps({**pages[0], "warnings": warnings})
+        template, warnings = s.render_template(data, fields)
+        values = json.loads(values_json)
+        image = s.render_filled_template(template, values) if values else template
+        pages, targets = s.build_preview(image, fields, target_bytes=template, page_number=int(page))
+    else:
+        pages, _ = s.build_preview(data, [], page_number=int(page))
+    return json.dumps({**pages[0], "targets": targets, "warnings": warnings})
+
+
+def detection_text(path: str) -> str:
+    """Send only the text needed for AI field detection."""
+    return "\n".join(studio().pdf_lines(Path(path).read_bytes())[:500])[:100_000]
+
 
 
 # --- 3 · Analysis: a run request from the documents (stand-in for step 0) ---------

@@ -10,7 +10,7 @@ export const performanceAppraisal: DocTypeSpec = {
   slug: "performance_appraisal",
   origin: "amexio",
   summary: "Yearly review by the employee's manager.",
-  occurs: "Once a year, on 30 June, for employees hired before 1 April of that year.",
+  occurs: "On 30 June for recorded appraisals and for employees hired before 1 April when planning new reviews.",
   titlePattern: "Performance Appraisal {YYYY}",
   tags: ["appraisal", "review"],
   confidential: false,
@@ -53,9 +53,9 @@ export const performanceAppraisal: DocTypeSpec = {
     for (let year = firstYear; year <= yearOf(asOf); year++) {
       const period = appraisalPeriod(year);
       if (period.to > asOf) break;
-      if (employee.hireDate > iso(year, 3, 31)) continue;
       if (!timeline.employedOn(period.to)) continue;
       const index = timeline.events.findIndex((e) => e.type === "appraisal" && e.year === year);
+      if (index < 0 && employee.hireDate > iso(year, 3, 31)) continue;
       const event = timeline.events[index];
       const appraisal = event?.type === "appraisal" ? event : undefined;
       const manager = managerAt(period.to);

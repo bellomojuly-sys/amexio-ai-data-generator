@@ -29,6 +29,8 @@ describe("rules and formats", () => {
     expect(eurGrouped(4350)).toBe("EUR 4.350");
     expect(eurGrouped(1234567)).toBe("EUR 1.234.567");
     expect(eurPlain(4350)).toBe("EUR 4350");
+    expect(eurGrouped(4122.06)).toBe("EUR 4.122,06");
+    expect(eurPlain(4122.06)).toBe("EUR 4122,06");
   });
 });
 

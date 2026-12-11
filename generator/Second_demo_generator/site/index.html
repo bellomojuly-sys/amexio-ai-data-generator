@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dossier Generator v2</title>
+<title>AMEXIO Dossier Generator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -61,8 +61,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .top { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .brand { display: flex; align-items: baseline; gap: 10px; }
 .brand-name { font-family: var(--font-display); font-weight: 750; font-size: 18px; font-stretch: 88%; white-space: nowrap; }
-.brand-sub { color: var(--muted); font-size: 12px; }
 .top .spacer { flex: 1; }
+.workspace-nav { display: flex; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line-strong); color: var(--muted); background: var(--surface-2); white-space: nowrap; }
 .chip.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
@@ -80,18 +80,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .rail .label { font-weight: 600; }
 .rail .state { font-size: 11px; color: var(--faint); }
 .rail .state.ok { color: var(--ok); } .rail .state.err { color: var(--err); }
-.rail-note { margin-top: 14px; padding: 10px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 
 .panel { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .card-head .spacer { flex: 1; }
 .lede { color: var(--muted); }
-.steps-run { display: flex; gap: 6px; flex-wrap: wrap; }
-.owner { font-size: 12px; padding: 3px 8px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--line); }
-.owner b { font-family: var(--font-display); font-weight: 700; }
-.owner.llm { border-color: var(--accent); }
-.owner.stub { border-style: dashed; color: var(--warn); }
 
 .btn { padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; font-weight: 600; }
 .btn:hover:not(:disabled) { border-color: var(--accent); }
@@ -114,10 +108,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .choice small { display: block; color: var(--muted); }
 .check { display: flex; gap: 8px; align-items: center; }
 
-.budget { display: flex; gap: 22px; flex-wrap: wrap; }
-.budget div { display: flex; flex-direction: column; }
-.budget .big { font-family: var(--font-display); font-weight: 800; font-size: 28px; font-stretch: 85%; line-height: 1; font-variant-numeric: tabular-nums; }
-.budget .what { font-size: 12px; color: var(--muted); }
 
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
@@ -162,7 +152,6 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 2px; border-r
 .tile .what { font-size: 12px; color: var(--muted); }
 .muted { color: var(--muted); }
 .empty { color: var(--faint); font-style: italic; }
-.foot { color: var(--faint); font-size: 12px; padding: 0 20px 24px; max-width: 1400px; margin: 0 auto; }
 
 /* Example documents (Daniel's studio): the drop zone, the document list and the page preview. */
 .drop { border: 1.5px dashed var(--line-strong); border-radius: var(--radius); padding: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--surface-2); }
@@ -184,25 +173,37 @@ td input[type="text"] { font-family: var(--font-mono); font-size: 12px; }
   .shell { grid-template-columns: 1fr; padding: 16px; }
   .rail { position: static; flex-direction: row; overflow-x: auto; }
   .rail button { grid-template-columns: 24px auto; }
-  .rail .state, .rail-note { display: none; }
+  .rail .state { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.pdf-target { position:absolute; min-width:12px; min-height:12px; padding:0; cursor:pointer; border:1px solid #536fd2; background:#536fd225; }
+.pdf-target:hover,.pdf-target:focus-visible { background:#536fd255; outline:2px solid #536fd2; }
+[hidden] { display: none !important; }
+body.monitoring-open { display: flex; flex-direction: column; height: 100dvh; }
+body.monitoring-open .top { flex: 0 0 auto; }
+body.monitoring-open #monitorWorkspace { flex: 1 1 auto; min-height: 0; }
+#monitorWorkspace iframe { display: block; border: 0; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="brand-name">Dossier Generator</span><span class="brand-sub">v2 · pipeline contract v1.1 · runs the backend's Python in your browser</span></div>
+  <div class="brand"><span class="brand-name">AMEXIO Dossier Generator</span></div>
   <span class="spacer"></span>
+  <nav class="workspace-nav" id="workspaceNav" aria-label="Workspace" hidden>
+    <button class="btn small primary" id="generatorLink" type="button" aria-controls="generatorWorkspace" aria-pressed="true">Generator</button>
+    <button class="btn small" id="monitorLink" type="button" aria-controls="monitorWorkspace" aria-pressed="false">Monitoring</button>
+  </nav>
   <button class="btn small" id="exportTop" type="button" disabled>Export files (ZIP)</button>
   <span class="chip" id="modeChip"><span class="dot"></span><span>Fake model</span></span>
-  <span class="chip warn" id="pyChip"><span class="dot"></span><span>Loading Python…</span></span>
 </header>
 
-<div class="shell">
-  <nav class="rail" id="rail" aria-label="Steps"></nav>
-  <main class="panel" id="panel"></main>
+<div id="generatorWorkspace">
+  <div class="shell">
+    <nav class="rail" id="rail" aria-label="Steps"></nav>
+    <main class="panel" id="panel"></main>
+  </div>
 </div>
-<p class="foot">Written with Claude for Team Datanova's AMEXIO project. The steps run the repo's <code>pipeline/</code> and <code>case_model/</code> packages unchanged, in Pyodide. In Claude mode each LLM call goes to Claude on the account of whoever has this page open; nothing is stored outside this page.</p>
+<section id="monitorWorkspace" aria-label="Monitoring" hidden></section>
 
 <!-- Pyodide 0.29.3, served from the page's own files (site/pyodide/, see build_bundle.py):
      an artifact page may not fetch from Pyodide's CDN, and Pyodide fetches its WebAssembly and packages. -->
@@ -290,6 +291,8 @@ const state = {
     loading: null, note: null, error: null, applied: false, nextId: 1,
   },
 };
+let localApp = null;
+const studioAI = { apiKey: "", model: "", configId: "", open: false, error: "" };
 let py = null, bridge = null, studioBridge = null, sample = null, downloads = null;
 const errText = (e) => String(e && e.message ? e.message : e).trim().split("\n").filter(Boolean).slice(-1)[0];
 
@@ -340,9 +343,7 @@ function withMarks(text) {
 // ---------------------------------------------------------------------------
 // Python
 // ---------------------------------------------------------------------------
-function setLoad(text, kind = "warn") {
-  const chip = document.getElementById("pyChip");
-  chip.className = "chip " + kind; chip.lastChild.textContent = text;
+function setLoad(text) {
   state.loadStep = text;
   if (!state.form) render();
 }
@@ -351,7 +352,6 @@ function withTimeout(promise, seconds, what) {
     () => reject(new Error(`${what} did not finish within ${seconds} seconds.`)), seconds * 1000))]);
 }
 async function loadPython() {
-  const chip = document.getElementById("pyChip");
   try {
     if (typeof loadPyodide !== "function") throw new Error("Pyodide's script (pyodide/pyodide.js) did not load.");
     setLoad("Loading Pyodide…");
@@ -375,11 +375,8 @@ async function loadPython() {
     const d = JSON.parse(bridge.defaults());
     state.reference = d.reference;
     state.form = formFrom(d.request);
-    const v = py.runPython("import pydantic, sys; f'Python {sys.version.split()[0]}, pydantic {pydantic.VERSION}'");
-    chip.className = "chip ok"; chip.lastChild.textContent = v;
-    await runTo("documents", { example: true });    // open in a working state: the fake run, marked as an example
+    if (!localApp) await runTo("documents", { example: true });    // open in a working state: the fake run, marked as an example
   } catch (e) {
-    chip.className = "chip err"; chip.lastChild.textContent = "Python did not load";
     state.loadError = String(e && e.message ? e.message : e) + "\n\n" + await probe();
   }
   render();
@@ -441,11 +438,6 @@ function buildRequest() {
     options: { fake_llm: state.mode === "fake" },
   };
 }
-function budget() {
-  const f = state.form, n = Number(f.employeeCount) || 0, seeds = (seedsOf(f) || []).length;
-  const calls = Math.ceil(Math.max(0, n - seeds) / 25) + Math.ceil(n / 5) + n;
-  return { n, calls, withRetries: calls * 2 };
-}
 function settingsChanged() {
   state.answers = {}; state.last = null; state.lastStep = null; state.example = false; state.packageCheck = null;
 }
@@ -462,9 +454,23 @@ async function runTo(step, opts = {}) {
     state.last = { status: "error", error: { kind: "validation", stage: "request", message: `With Claude, the demo makes at most ${MAX_EMPLOYEES_WITH_CLAUDE} employees per run (v1's limit). Lower the number, or use the fake model.` }, outputs: {}, calls: [], trace: [] };
     render(); return;
   }
+  if (localApp && step === "documents" && !window.confirm("Approve this configuration and generate dossiers? The run will appear in Monitoring.")) return;
   state.busy = true; state.example = !!opts.example; state.abort = new AbortController(); state.notice = null; state.packageCheck = null;
   render();
   try {
+    if (localApp) {
+      const response = await fetch("/api/generator/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request: JSON.parse(request), mode: state.mode, step,
+          seed: state.seed, approved: step === "documents", templateApplied: state.studio.applied }),
+      });
+      const output = await response.json();
+      if (!response.ok) throw new Error(output.message || "Generation failed.");
+      state.last = output;
+      state.lastStep = step;
+      return;
+    }
     for (let i = 0; i < MAX_RUNS; i++) {
       const out = JSON.parse(bridge.run(request, state.mode, step, JSON.stringify(state.answers), state.seed));
       state.last = out; state.lastStep = step;
@@ -525,14 +531,14 @@ function renderRail() {
     return h("button", { "aria-current": state.view === s.id ? "step" : null, onclick: () => { state.view = s.id; render(); } },
       h("span", { class: "num", text: String(i + 1) }), h("span", { class: "label", text: s.label }),
       h("span", { class: "state " + st, text }));
-  }), h("p", { class: "rail-note", text: "Each step runs the chain from the start up to that step. In Claude mode the answers Claude already gave are replayed, so only new prompts are sent." }));
+  }));
   const exp = document.getElementById("exportTop");
-  exp.disabled = state.busy || !bridge || !furthest();
+  exp.disabled = state.busy || !bridge || !furthest() || !document.getElementById("monitorWorkspace").hidden;
   exp.textContent = isDone("documents") || !furthest() ? "Export files (ZIP)" : "Export so far (ZIP)";
   exp.onclick = exportRun;
   const chip = document.getElementById("modeChip");
   chip.className = "chip " + (state.mode === "claude" ? "accent" : "");
-  chip.lastChild.textContent = state.mode === "claude" ? `Claude · ${MODEL} · your account` : "Fake model · offline";
+  chip.lastChild.textContent = state.mode === "claude" ? (localApp ? "Claude API" : `Claude · ${MODEL} · your account`) : "Fake model · offline";
 }
 function render() {
   renderRail();
@@ -551,21 +557,13 @@ function renderLive() {
   const box = document.getElementById("liveText");
   if (box && state.live) box.textContent = state.live.text || "Waiting for Claude…";
 }
-function chainChips(ids) {
-  return h("div", { class: "steps-run" }, ids.map((id) => {
-    const c = CHAIN[id];
-    return h("span", { class: "owner" + (c.kind === "LLM" ? " llm" : "") + (c.stub ? " stub" : "") },
-      h("b", { text: `${c.n} ${c.name}` }), ` · ${c.kind} · ${c.owner}${c.stub ? " · stub" : ""}`);
-  }));
-}
 // --- Step controls: run a step, ask Claude again for it, go to the next one -----
 const labelOf = (id) => STEPS.find((s) => s.id === id).label;
-const chainOf = (id) => STEPS.find((s) => s.id === id).chain;   // by id: a new step must not shift them
 const nextOf = (id) => ORDER[ORDER.indexOf(id) + 1];
 const isDone = (id) => !!(FINAL[id] && state.last?.outputs?.[FINAL[id]]);
 const stoppedIn = (id) => state.last?.status === "error" && !!STEPS.find((s) => s.id === id)?.chain?.includes(state.last.error.stage);
 const hasCalls = (id) => (state.last?.calls || []).some((c) => c.stage === LLM_STAGE[id]);
-const furthest = () => ["documents", "events", "personas"].find(isDone) || null;
+const furthest = () => localApp ? (state.last?.files ? state.lastStep : null) : (["documents", "events", "personas"].find(isDone) || null);
 async function goNext(id) {
   const next = nextOf(id);
   state.view = next; render();
@@ -579,7 +577,7 @@ async function askAgain(id) {
 }
 function stepBar(id) {
   const label = labelOf(id), next = nextOf(id), nextLabel = labelOf(next);
-  const done = isDone(id), nextDone = isDone(next), stopped = stoppedIn(id), claude = state.mode === "claude";
+  const done = isDone(id), nextDone = isDone(next), stopped = stoppedIn(id), claude = state.mode === "claude" && !localApp;
   const off = state.busy || !bridge;
   const buttons = [];
   if (!done) {
@@ -594,10 +592,6 @@ function stepBar(id) {
   const bar = h("div", { class: "card-head" }, buttons, h("span", { class: "spacer" }),
     state.example ? h("span", { class: "chip warn", text: "Example: fake model, made on load" }) : null);
   const parts = [bar];
-  if (done && claude && hasCalls(id) && nextDone)
-    parts.push(h("p", { class: "muted", text: `${nextLabel} has already run on these answers, so this step's answers stay. To ask Claude again for everything, use Start over on the Result step.` }));
-  if (done && !claude && hasCalls(id))
-    parts.push(h("p", { class: "muted", text: "The fake model gives the same answers every time. Choose Claude on the Configure step to ask for new ones." }));
   return parts.concat(runNotices());
 }
 function resultBar() {
@@ -609,7 +603,9 @@ function resultBar() {
     full && claude ? h("button", { class: "btn", disabled: off, onclick: () => { state.answers = {}; runTo("documents"); }, text: "Start over: ask Claude again for every step" }) : null,
     h("span", { class: "spacer" }),
     state.example ? h("span", { class: "chip warn", text: "Example: fake model, made on load" }) : null);
-  return [bar, ...runNotices()];
+  const runId = localApp && (state.lastStep === "documents" || state.last?.runId)
+    ? state.last?.result?.run_id || state.last?.runId : null;
+  return [bar, runId ? h("p", { class: "muted", text: `Monitoring run: ${runId}` }) : null, ...runNotices()];
 }
 function noticeLine() {
   if (!state.notice) return null;
@@ -640,7 +636,7 @@ async function exportRun() {
   try {
     const request = buildRequest();
     await new Promise((r) => setTimeout(r, 30));          // let the notice paint before Python works
-    const files = JSON.parse(bridge.export_files(JSON.stringify(request), state.mode, step, JSON.stringify(state.answers), state.seed));
+    const files = localApp ? { ...state.last.files } : JSON.parse(bridge.export_files(JSON.stringify(request), state.mode, step, JSON.stringify(state.answers), state.seed));
     const v1 = await withTimeout(loadV1Export(), 30, "Loading v1's export");
     let check;
     if (full) {
@@ -662,9 +658,10 @@ async function exportRun() {
     state.packageCheck = full ? check : null;
     files["package_check.json"] = JSON.stringify(check, null, 2) + "\n";
     const inFolder = {};
-    for (const [path, data] of Object.entries(files)) inFolder[`${RUN_ID}/${path}`] = data;
+    const runId = localApp ? state.last.result.run_id : RUN_ID;
+    for (const [path, data] of Object.entries(files)) inFolder[`${runId}/${path}`] = data;
     const bytes = v1.zip(inFolder);
-    const name = `${RUN_ID}.zip`;
+    const name = `${runId}.zip`;
     const text = !full ? `Saved ${name}: the run up to ${labelOf(step)}, without the import package (that needs a run through all steps).`
       : check.made ? `Saved ${name}: the run and AMEXIO's import package, ${check.packageName}/ with import.xml and ${fmt(check.pdfs)} PDFs.`
       : check.error ? `Saved ${name} without the import package. ${check.error}`
@@ -676,8 +673,22 @@ async function exportRun() {
     state.busy = false; render();
   }
 }
-// Offer a ZIP to the viewer; Claude asks them to confirm the download.
+// Use the browser download on the local server and the host download in the Claude artifact.
 async function saveZip(filename, bytes, okText, okKind = "ok") {
+  if (localApp) {
+    const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+    const link = h("a", { href: url, download: filename, hidden: true });
+    document.body.append(link);
+    try {
+      link.click();
+      state.notice = { kind: okKind, text: okText.replace(/^Saved /, "Downloading ") };
+    } finally {
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    render();
+    return;
+  }
   if (!downloads) {
     state.notice = { kind: "err", text: "Downloads are not available in this view of the page. Open the page itself on claude.ai and export again." };
     render(); return;
@@ -805,7 +816,7 @@ async function addFiles(list) {
 }
 function selectDoc(id, draw = true) {
   const s = state.studio;
-  s.selected = id; s.page = 0;
+  s.selected = id; s.page = 0; s.editing = null;
   refreshPreview();
   if (draw) render();
 }
@@ -813,7 +824,7 @@ function refreshPreview() {
   const s = state.studio, d = s.docs.find((x) => x.id === s.selected);
   s.preview = null;
   if (!d || d.error || !s.ready) return;
-  try { s.preview = JSON.parse(studioBridge.preview(d.path, JSON.stringify(d.fields), s.view, s.page)); }
+  try { s.preview = JSON.parse(studioBridge.preview(d.path, JSON.stringify(d.fields), s.view, s.page, JSON.stringify(d.previewValues || {}))); }
   catch (e) { s.preview = { error: errText(e) }; }
 }
 function removeDoc(id) {
@@ -846,15 +857,12 @@ function viewStudio() {
       ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove("over"); addFiles(e.dataTransfer.files); } },
     pick,
     h("button", { class: "btn primary", disabled: off, onclick: () => pick.click(), text: s.docs.length ? "Add PDFs…" : "Choose PDFs…" }),
-    h("span", { class: "muted", text: "or drop them here. PDFs with text only (no OCR). They stay in this browser: nothing is uploaded, and nothing goes to Claude." }),
+    h("span", { class: "muted", text: "or drop them here. PDFs with text only (no OCR). PDF files stay in this browser." }),
     h("span", { class: "spacer" }),
     s.docs.length ? h("button", { class: "btn small", disabled: off, onclick: clearDocs, text: "Remove all" }) : null);
   const intro = h("div", { class: "card" },
     h("h2", { text: "Example documents" }),
-    h("p", { class: "lede", text: "Optional. Upload example PDFs of the documents the run should make, such as AMEXIO's mock dossier. Daniel's PDF Template Studio finds their fields with its offline rules (no API, no AI), makes a template of each, and proposes run settings and seed employees for Configure." }),
-    h("div", { class: "steps-run" },
-      h("span", { class: "owner" }, h("b", { text: "Template Studio" }), " · offline rules · Daniel"),
-      h("span", { class: "owner stub" }, h("b", { text: "0 Create analysis" }), " · code · Daniel · stand-in")),
+    h("p", { class: "lede", text: "Add example PDFs to prepare templates and extract seed employees." }),
     drop,
     s.loading ? h("div", { class: "notice live", role: "status" }, h("b", { text: s.loading })) : null,
     s.note ? h("p", { class: "muted", text: s.note }) : null,
@@ -890,7 +898,6 @@ function studioDocs() {
   return h("div", { class: "card" },
     h("div", { class: "card-head" }, h("h3", { text: "Documents" }), h("span", { class: "spacer" }),
       h("span", { class: "muted", text: `${s.docs.length} PDF${s.docs.length === 1 ? "" : "s"} · ${types} document type${types === 1 ? "" : "s"}${untyped ? ` · ${untyped} without a type` : ""}` })),
-    h("p", { class: "muted", text: "The studio names a type from the file name, else from keywords in the text (its signatures). Each type maps to one of the case model's nine document types, as template contract v0.2 asks; change it where it is wrong. Select a row to see its fields." }),
     h("div", { class: "table-wrap" }, h("table", {},
       h("thead", {}, h("tr", {}, head.map((t, i) => h("th", { class: i === 3 || i === 4 ? "num" : null, text: t })))),
       h("tbody", {}, rows))));
@@ -917,21 +924,106 @@ function studioDoc() {
     h("button", { class: "btn small", disabled: s.page >= d.pageCount - 1, onclick: () => { s.page++; fieldsChanged(); }, text: "Next page" })) : null;
   const image = !pv ? h("p", { class: "empty", text: "No preview." })
     : pv.error ? h("div", { class: "notice err" }, h("span", { text: pv.error }))
-    : h("img", { class: "page-img", src: pv.image, alt: `${s.view === "template" ? "Template" : "Original"} of ${d.name}, page ${s.page + 1}` });
+    : h("div", { style: "position:relative" }, h("img", { class: "page-img", style: "display:block;width:100%", src: pv.image, alt: `${s.view === "template" ? "Template" : "Original"} of ${d.name}, page ${s.page + 1}` }),
+      (pv.targets || []).map(({ name, rect: [x0, y0, x1, y1] }) => h("button", {
+        type: "button", class: "pdf-target", disabled: off, title: `Edit ${name}`,
+        "aria-label": `Edit ${name}`,
+        style: `left:${100 * x0 / pv.width}%;top:${100 * y0 / pv.height}%;width:${100 * (x1 - x0) / pv.width}%;height:${100 * (y1 - y0) / pv.height}%`,
+        onclick: () => { s.editing = name; render(); document.getElementById("preview-value")?.focus(); },
+      })));
   return h("div", { class: "card" },
     h("div", { class: "card-head" }, h("h3", { text: d.name }),
       h("span", { class: "chip " + (d.documentType ? "ok" : "warn"), text: typeLabel(d.documentType) })),
     h("div", { class: "studio-doc" },
       h("div", {},
-        h("p", { class: "muted", text: "The fields the rules found. A field in use becomes {{PLACEHOLDER}} in the template, and Use for the run reads its value. Switch off a value that is wrong." }),
         fields),
-      h("div", {}, tabs, pager, image,
+      h("div", {}, tabs, pager, image, previewEditor(s, d),
         pv && pv.warnings && pv.warnings.length ? h("div", { class: "fix", text: pv.warnings.join(" ") } ) : null)));
 }
 // The stand-in for step 0: what the documents say, next to what Configure has now.
+function previewEditor(s, d) {
+  const name = s.editing;
+  if (s.view !== "template" || !s.preview?.targets?.some((target) => target.name === name)) return null;
+  const normalize = (value) => value.toUpperCase().replace(/[^A-Z0-9_]/g, "_").replace(/^_+|_+$/g, "");
+  const suggestions = [...new Set(s.docs.filter((peer) => peer.documentType === d.documentType)
+    .flatMap((peer) => peer.fields).filter((f) => f.replace && normalize(f.placeholder) === name)
+    .map((f) => f.original).filter(Boolean))];
+  const input = h("input", { id: "preview-value", list: "preview-suggestions",
+    value: d.previewValues?.[name] || "", placeholder: "Choose or type a sample value" });
+  const put = (value) => {
+    d.previewValues ||= {};
+    if (value) d.previewValues[name] = value;
+    else delete d.previewValues[name];
+    s.editing = null;
+    fieldsChanged();
+  };
+  return h("form", { class: "panel", onsubmit: (event) => { event.preventDefault(); put(input.value.trim()); } },
+    h("label", { for: "preview-value", text: name }), input,
+    h("datalist", { id: "preview-suggestions" }, suggestions.map((value) => h("option", { value }))),
+    h("button", { class: "btn small", type: "submit", text: "Apply sample" }),
+    h("button", { class: "btn small", type: "button", text: "Restore placeholder", onclick: () => put("") }));
+}
+
+async function detectWithPortkey() {
+  const s = state.studio;
+  const documents = s.docs.filter((doc) => !doc.error);
+  if (studioBusy() || !documents.length) return;
+  if (!studioAI.apiKey.trim() || !studioAI.model.trim()) {
+    studioAI.error = "Enter a Portkey API key and a model slug.";
+    render();
+    return;
+  }
+  studioAI.error = "";
+  const errors = [];
+  try {
+    for (const doc of documents) {
+      s.loading = `Detecting fields with Portkey in ${doc.name}…`;
+      render();
+      try {
+        const response = await fetch("/api/studio/detect", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: studioBridge.detection_text(doc.path),
+            apiKey: studioAI.apiKey, model: studioAI.model, configId: studioAI.configId }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || "Portkey detection failed.");
+        const existing = new Map(doc.fields.map((field) => [field.original, field]));
+        for (const field of result.fields) {
+          if (!existing.has(field.original)) existing.set(field.original, field);
+        }
+        doc.fields = [...existing.values()];
+      } catch (error) {
+        errors.push(`${doc.name}: ${errText(error)}`);
+      }
+    }
+  } finally {
+    studioAI.error = errors.join("\n");
+    s.loading = null;
+    fieldsChanged();
+  }
+}
+
+function studioDetectionSettings() {
+  if (!localApp?.portkeyModels) return null;
+  const field = (key, label, attrs = {}) => h("label", {}, h("span", { text: label }),
+    h("input", { value: studioAI[key], disabled: studioBusy(),
+      oninput: (e) => { studioAI[key] = e.target.value; }, ...attrs }));
+  return h("details", { class: "call", open: studioAI.open,
+    ontoggle: (e) => { studioAI.open = e.target.open; } },
+    h("summary", { text: "Detect fields with Portkey" }),
+    h("div", { class: "call-body" },
+      h("p", { class: "muted", text: "Sends extracted PDF text to Portkey when you run detection." }),
+      field("apiKey", "Portkey API key", { type: "password", autocomplete: "off" }),
+      field("model", "Model slug", { list: "portkey-slugs", placeholder: "Choose or enter a model slug" }),
+      h("datalist", { id: "portkey-slugs" }, localApp.portkeyModels.map((value) => h("option", { value }))),
+      field("configId", "Routing config ID (optional)"),
+      h("button", { class: "btn", disabled: studioBusy(), onclick: detectWithPortkey, text: "Detect fields" }),
+      studioAI.error ? h("pre", { class: "box", role: "alert", text: studioAI.error }) : null));
+}
+
 function studioUse() {
   const s = state.studio;
-  const card = (...children) => h("div", { class: "card" }, h("h3", { text: "Use for the run" }), ...children);
+  const card = (...children) => h("div", { class: "card" }, h("h3", { text: "Create analysis" }), studioDetectionSettings(), ...children);
   if (!s.docs.some((d) => !d.error && d.documentType)) return card(h("p", { class: "empty", text: "No document with a document type yet." }));
   let now, a;
   try { now = buildRequest(); }
@@ -966,7 +1058,6 @@ function studioUse() {
   ], prop.seedEmployees) : null;
   const sources = table([{ label: "What", get: (f) => f.what }, { label: "Value", get: (f) => f.value }, { label: "From", get: (f) => f.from }], a.facts);
   return card(
-    h("p", { class: "muted", text: "Demo stand-in for Daniel's step 0, Create analysis (contract §3): code reads the values the studio found, without an LLM, and proposes the run request. What PDFs cannot say stays as Configure has it. Apply puts it into Configure; nothing changes until you do." }),
     compare,
     a.warnings.length ? h("div", { class: "panel" }, a.warnings.map((w) => h("div", { class: "fix", text: w }))) : null,
     seeds ? h("h3", { text: `Seed employees from the employment contracts (${a.seedCount})` }) : null, seeds,
@@ -1009,26 +1100,25 @@ async function exportTemplates() {
 
 // --- 1 · Configure -----------------------------------------------------------
 function viewConfigure() {
-  const f = state.form, b = budget();
+  const f = state.form;
   const set = (k, parse = (x) => x) => (e) => { f[k] = parse(e.target.type === "checkbox" ? e.target.checked : e.target.value); settingsChanged(); render(); };
   const field = (id, label, input, hint) => h("div", { class: "field" + (input.tagName === "TEXTAREA" ? " wide" : "") }, h("label", { for: id, text: label }), input, hint ? h("span", { class: "hint", text: hint }) : null);
   const text = (id, k) => h("input", { id, value: f[k], onchange: set(k) });
   const seedChoice = (value, title, note, disabled) => h("label", {},
     h("input", { type: "radio", name: "seedSource", value, disabled, checked: f.seedSource === value, onchange: set("seedSource") }),
     h("span", {}, h("b", { text: title }), h("small", { text: note })));
-  const claudeOff = !sample;
+  const claudeOff = localApp ? !localApp.claude : !sample;
   return [
     h("div", { class: "card" },
-      h("h2", { text: "Configure the run" }),
-      h("p", { class: "lede", text: "This becomes the run request of POST /runs (contract §3). The steps then run the backend's chain on it: the LLM proposes, code decides every ID, date, amount and closed-list value." })),
+      h("h2", { text: "Configure" })),
     h("div", { class: "card" },
       h("h3", { text: "Model" }),
       h("div", { class: "choice" },
         h("label", {}, h("input", { type: "radio", name: "mode", id: "modeFake", checked: state.mode === "fake", onchange: () => { state.mode = "fake"; settingsChanged(); render(); } }),
-          h("span", {}, h("b", { text: "Fake model, offline" }), h("small", { text: "Deterministic answers from pipeline/fake_answers.py (options.fake_llm). No Claude calls." }))),
+          h("span", {}, h("b", { text: "Fake model, offline" }), h("small", { text: "Repeatable results without an API key." }))),
         h("label", {}, h("input", { type: "radio", name: "mode", id: "modeClaude", disabled: claudeOff, checked: state.mode === "claude", onchange: () => { state.mode = "claude"; settingsChanged(); render(); } }),
-          h("span", {}, h("b", { text: "Claude, on your Claude account" }),
-            h("small", { text: claudeOff ? "Not available here: open this page on claude.ai." : `${MODEL} through this page, like v1. Claude asks for your permission on the first call.` }))))),
+          h("span", {}, h("b", { text: localApp ? "Claude API" : "Claude" }),
+            h("small", { text: localApp ? (claudeOff ? "Set LLM_API_KEY on the server to enable Claude." : "Uses the Claude API configured on this server.") : claudeOff ? "Not available here: open this page on claude.ai." : `${MODEL} through this page, like v1. Claude asks for your permission on the first call.` }))))),
     h("div", { class: "card" },
       h("h3", { text: "Employees" }),
       h("div", { class: "form" },
@@ -1038,7 +1128,7 @@ function viewConfigure() {
         field("partTimeShare", "Share working part time", h("input", { id: "partTimeShare", type: "number", step: "0.05", min: "0", max: "1", value: f.partTimeShare, onchange: set("partTimeShare") })),
         field("asOfDate", "Data as of", h("input", { id: "asOfDate", type: "date", value: f.asOfDate, onchange: set("asOfDate") })),
         field("seed", "Seed (repeatable CM ID and Plot)", h("input", { id: "seed", type: "number", value: state.seed, onchange: (e) => { state.seed = Number(e.target.value) || 0; settingsChanged(); render(); } }))),
-      h("div", { class: "field" }, h("label", { text: "Seed employees: their facts stay as given, and Personas proposes the others. They count in the number of employees." }),
+      h("div", { class: "field" }, h("label", { text: "Seed employees (included in the employee count)" }),
         h("div", { class: "choice" },
           seedChoice("reference", "AMEXIO's reference employee", "100101 Jan de Vries, as AMEXIO's file has him."),
           seedChoice("documents", "The employees of the example documents",
@@ -1055,14 +1145,10 @@ function viewConfigure() {
         field("notes", "Scenario notes (data for the prompt, at most 600 characters)", h("textarea", { id: "notes", maxlength: "600", onchange: set("notes") }, f.notes)),
         field("departments", "Departments and positions (JSON, as in the run request; salaries are monthly, in euros)", h("textarea", { id: "departments", rows: "14", onchange: set("departments") }, f.departments)))),
     h("div", { class: "card" },
-      h("div", { class: "budget" },
-        h("div", {}, h("span", { class: "big", text: String(b.n) }), h("span", { class: "what", text: "employees" })),
-        h("div", {}, h("span", { class: "big", text: `≤ ${b.calls}` }), h("span", { class: "what", text: "LLM calls (contract §9)" })),
-        h("div", {}, h("span", { class: "big", text: `≤ ${b.withRetries}` }), h("span", { class: "what", text: "with one retry each" }))),
       h("div", { class: "card-head" },
         h("button", { class: "btn primary", disabled: state.busy || !bridge, onclick: async () => { state.view = "personas"; render(); await runTo("personas"); }, text: "Next: run Personas" }),
         h("button", { class: "btn", disabled: state.busy || !bridge, onclick: async () => { state.view = "result"; render(); await runTo("documents"); }, text: "Run all steps" }))),
-    h("details", { class: "call" }, h("summary", {}, h("b", { text: "The run request sent to run_chain" })),
+    h("details", { class: "call" }, h("summary", {}, h("b", { text: "Run request JSON" })),
       h("div", { class: "call-body" }, h("pre", { class: "box", text: (() => { try { return JSON.stringify(buildRequest(), null, 2); } catch (e) { return e.message; } })() }))),
   ];
 }
@@ -1073,12 +1159,11 @@ function viewPersonas() {
   const cm = o.cm_id;
   return [
     h("div", { class: "card" }, h("h2", { text: "Personas" }),
-      h("p", { class: "lede", text: "The LLM proposes names, a department and a position only. CM ID then decides contract type, hours, hire date and salary by the HR template's rules, and the case model assigns the personnel numbers and IDs." }),
-      chainChips(chainOf("personas")), ...stepBar("personas")),
+      ...stepBar("personas")),
     h("div", { class: "card" }, h("h3", { text: "LLM calls" }),
       o.cm_id && !o.personas ? h("p", { class: "muted", text: "No Personas call: every employee is a seed." }) : null,
       callsFor(["personas"])),
-    h("div", { class: "card" }, h("h3", { text: "The employees, as CM ID decided them" }),
+    h("div", { class: "card" }, h("h3", { text: "Employees" }),
       cm ? table([
         { label: "Number", get: (r) => r.employeeNumber }, { label: "Name", get: (r) => r.name },
         { label: "Department", get: (r) => r.department }, { label: "Position", get: (r) => r.position },
@@ -1090,7 +1175,7 @@ function viewPersonas() {
   ];
 }
 function correctionsList(list) {
-  if (!list || !list.length) return h("p", { class: "muted", text: "The case model corrected nothing on the way in." });
+  if (!list || !list.length) return null;
   return h("div", { class: "panel" }, h("b", { text: "Corrected by the case model" }), list.map((c) => h("div", { class: "fix", text: `${c.employee_id}: ${c.message}` })));
 }
 
@@ -1108,18 +1193,17 @@ function viewEvents() {
   for (const out of o.plot?.outlines || []) for (const s of out.slots) slots.push({ n: out.employeeNumber, s, c: content[out.employeeNumber + s.slot] });
   return [
     h("div", { class: "card" }, h("h2", { text: "Event content" }),
-      h("p", { class: "lede", text: "Plot picks each employee's events and their closed-list values. The LLM writes only text for each slot, by echoing its key; Dates & participants then dates them and adds who took part." }),
-      chainChips(chainOf("events")), ...stepBar("events")),
-    h("div", { class: "card" }, h("h3", { text: "The plot, as code decided it" }),
+      ...stepBar("events")),
+    h("div", { class: "card" }, h("h3", { text: "Event plan" }),
       o.plot ? table([{ label: "Employee", get: (r) => r.employeeNumber },
         { label: "Slots", get: (r) => h("div", { class: "slots" }, r.slots.map((s) => h("span", { class: "slot", text: slotLabel(s) }))) }], o.plot.outlines)
         : h("p", { class: "empty", text: "Run this step to see the plot." })),
     h("div", { class: "card" }, h("h3", { text: "LLM calls" }), callsFor(["event_content"])),
-    h("div", { class: "card" }, h("h3", { text: "The text per slot" }),
+    h("div", { class: "card" }, h("h3", { text: "Event summaries" }),
       o.event_content ? table([{ label: "Employee", get: (r) => r.n }, { label: "Slot", get: (r) => slotLabel(r.s) },
         { label: "Summary", get: (r) => r.c?.summary }, { label: "Course, comment or reason", get: (r) => r.c ? withMarks(r.c.course || r.c.comment || r.c.reason || "—") : null }], slots)
         : h("p", { class: "empty", text: "No event content yet." })),
-    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", { text: "The dated events" }), h("span", { class: "chip", text: "Dates & participants · Valentin" })),
+    h("div", { class: "card" }, h("h3", { text: "Dated events" }),
       o.dates_participants ? table([{ label: "Employee", get: (r) => r.employeeNumber }, { label: "Event", get: (r) => r.eventId },
         { label: "Type", get: (r) => r.type.replace(/_/g, " ") }, { label: "Date", get: (r) => r.date },
         { label: "Participants", get: (r) => r.participants.join(", ") },
@@ -1137,14 +1221,13 @@ function viewDocuments() {
   for (const t of o.document_text?.texts || []) (byDoc[t.employeeNumber + " " + t.doc] ||= []).push(t);
   return [
     h("div", { class: "card" }, h("h2", { text: "Document text" }),
-      h("p", { class: "lede", text: "Document plan picks the documents that get LLM text. One call per dossier writes all its sections, with every name, date and amount as a placeholder; the placeholder check sends anything typed out back for the one retry." }),
-      chainChips(chainOf("documents")), ...stepBar("documents")),
+      ...stepBar("documents")),
     h("div", { class: "card" }, h("h3", { text: "The document plan" }),
       o.document_plan ? table([{ label: "Employee", get: (r) => r.n }, { label: "Key", get: (r) => r.doc }, { label: "Type", get: (r) => r.type.replace(/_/g, " ") },
         { label: "Event", get: (r) => r.eventId }, { label: "Sections", get: (r) => r.sections.join(", ") }], plans)
         : h("p", { class: "empty", text: "Run this step to see the plan." })),
     h("div", { class: "card" }, h("h3", { text: "LLM calls" }), callsFor(["document_text"])),
-    h("div", { class: "card" }, h("div", { class: "card-head" }, h("h3", { text: "The texts" }), h("span", { class: "chip", text: "Filled as Fill (step 8, Valentin) fills each section" })),
+    h("div", { class: "card" }, h("h3", { text: "Document previews" }),
       Object.keys(byDoc).length ? h("div", { class: "panel" }, Object.entries(byDoc).map(([k, sections]) => h("div", { class: "doc" },
         h("div", { class: "doc-head" }, h("b", { text: `${sections[0].employeeNumber} · ${sections[0].doc}` }), h("span", { class: "muted", text: `${(sections[0].type || "").replace(/_/g, " ")} · ${sections[0].eventId}` })),
         sections.map((t) => h("div", { class: "grid2" },
@@ -1163,9 +1246,8 @@ function viewResult() {
   const copy = async (data) => { try { await navigator.clipboard.writeText(JSON.stringify(data, null, 2)); } catch (e) { /* not allowed here */ } };
   return [
     h("div", { class: "card" }, h("h2", { text: "Result" }),
-      h("p", { class: "lede", text: "The cases after all eight steps, in the case model's own shape (case.schema.json), the corrections and the trace: one line per code step and per LLM call (contract §8)." }),
       ...resultBar(),
-      h("p", { class: "muted", text: "The ZIP holds one folder per case in the case model's own files (case.json, cast.json, storyline.json, documents.json), the run request, the corrections, the trace, every LLM call with its prompts and answers, each step's output and the document texts. After all steps it also holds AMEXIO's import package, hr-dossier-import/ with import.xml and one PDF per document, made from the case folders by v1's export, unchanged: a demo stand-in for Export (step 9, Stylianos)." })),
+      h("p", { class: "muted", text: "The ZIP includes case files, run details, and the AMEXIO import package when validation passes." })),
     packageCard(),
     result ? h("div", { class: "tiles" },
       [["cases", result.cases.length], ["events", result.cases.reduce((a, c) => a + Object.keys(c.events).length, 0)],
@@ -1193,24 +1275,67 @@ function viewResult() {
 function packageCard() {
   const pc = state.packageCheck;
   if (!pc) return null;
-  const head = h("h3", { text: "The import package in the last export" });
+  const head = h("h3", { text: "Last AMEXIO export" });
   if (pc.error) return h("div", { class: "card" }, head, h("div", { class: "notice err" }, h("span", { text: pc.error })));
   return h("div", { class: "card" }, head,
     h("p", { class: pc.made ? "lede" : "", text: pc.made
-      ? `${pc.packageName}/: import.xml and ${fmt(pc.pdfs)} PDFs for ${pc.cases} cases, made by v1's export. v1's checks: ${pc.errors} errors, ${pc.warnings} warning${pc.warnings === 1 ? "" : "s"}.`
-      : `Not made: v1's checks found ${pc.errors} error${pc.errors === 1 ? "" : "s"}, so, as in v1, no package was exported.` }),
+      ? `${pc.packageName}/: import.xml and ${fmt(pc.pdfs)} PDFs for ${pc.cases} cases. Validation: ${pc.errors} errors, ${pc.warnings} warning${pc.warnings === 1 ? "" : "s"}.`
+      : `Import package blocked by ${pc.errors} error${pc.errors === 1 ? "" : "s"}.` }),
     table([{ label: "Document type", get: (c) => c.label }, { label: "Documents", num: true, get: (c) => fmt(c.count) }], pc.counts),
     pc.issues.length ? h("div", { class: "panel" }, pc.issues.map((i) => h("div", { class: i.severity === "error" ? "notice err" : "fix", text: `${i.severity === "error" ? "Error" : "Warning"}${i.employeeId ? ` (${i.employeeId})` : ""}: ${i.message}` }))) : null,
-    pc.problems.length ? h("div", { class: "panel" }, pc.problems.map((p) => h("div", { class: "fix", text: `${p.employeeId}: ${p.message}` }))) : null,
-    h("p", { class: "muted", text: "v1 makes one PDF per document a case holds: the documents Fill wrote (appraisals, contract amendments, termination letters). It prints the cases' facts and Part 2's texts, not Fill's document texts, which v1 has no place for; those are in document_texts.json." }));
+    pc.problems.length ? h("div", { class: "panel" }, pc.problems.map((p) => h("div", { class: "fix", text: `${p.employeeId}: ${p.message}` }))) : null);
 }
 
 // ---------------------------------------------------------------------------
 window.addEventListener("unhandledrejection", (e) => { if (!bridge) { state.loadError = "Unhandled: " + (e.reason && e.reason.message ? e.reason.message : e.reason); render(); } });
 window.addEventListener("error", (e) => { if (!bridge) { state.loadError = "Error: " + e.message; render(); } });
 render();
-loadPython();
-loadClaude();
+function connectMonitoring() {
+  const generatorButton = document.getElementById("generatorLink");
+  const monitorButton = document.getElementById("monitorLink");
+  const generator = document.getElementById("generatorWorkspace");
+  const monitor = document.getElementById("monitorWorkspace");
+
+  let generatorScroll = 0;
+  document.getElementById("workspaceNav").hidden = false;
+  function showMonitoring(opening) {
+    if (opening === !monitor.hidden) return;
+    if (opening) {
+      generatorScroll = window.scrollY;
+      if (!monitor.firstElementChild) {
+        monitor.append(h("iframe", { src: "/monitor?embedded=1", title: "Generator monitoring dashboard" }));
+      }
+    }
+    generator.hidden = opening;
+    monitor.hidden = !opening;
+
+    document.body.classList.toggle("monitoring-open", opening);
+    generatorButton.setAttribute("aria-pressed", String(!opening));
+    monitorButton.setAttribute("aria-pressed", String(opening));
+    generatorButton.classList.toggle("primary", !opening);
+    monitorButton.classList.toggle("primary", opening);
+    renderRail();
+    if (!opening) window.scrollTo(0, generatorScroll);
+  }
+  generatorButton.addEventListener("click", () => showMonitoring(false));
+  monitorButton.addEventListener("click", () => showMonitoring(true));
+}
+
+async function start() {
+  try {
+    const response = await fetch("/api/generator/settings", { headers: { Accept: "application/json" } });
+    if (response.ok && response.headers.get("Content-Type")?.includes("application/json")) {
+      const settings = await response.json();
+      if (settings.local) {
+        localApp = settings;
+        connectMonitoring();
+      }
+    }
+  } catch { /* The standalone artifact has no local API. */ }
+  loadPython();
+  if (!localApp) loadClaude();
+}
+start();
 </script>
 </body>
 </html>

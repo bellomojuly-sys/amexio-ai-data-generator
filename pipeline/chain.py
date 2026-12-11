@@ -28,8 +28,6 @@ from pathlib import Path
 from typing import Callable
 
 from case_model.storage import save_case
-from database import db
-from database.case_store import save_case_db
 
 from . import fake_answers
 from .cm_id import cm_id
@@ -137,6 +135,9 @@ def run_chain(request: RunRequest, llm: LLMClient | None = None, out_dir=None,
     after every step succeeded are the cases saved and the run set to ``done``.
     A failed step leaves its trace and the status ``failed``, and no cases."""
     if conn is not None:
+        # Browser runs use Pyodide and have no SQLite standard-library module.
+        from database import db
+
         _start_run(conn, run_id)
     if llm is None:
         if not request.options.fake_llm:
@@ -196,6 +197,8 @@ def run_chain(request: RunRequest, llm: LLMClient | None = None, out_dir=None,
 
 def _start_run(conn, run_id: str) -> None:
     """Only an approved run may generate (human check 1, decision B)."""
+    from database import db
+
     row = conn.execute("SELECT status FROM run WHERE run_id = ?", (run_id,)).fetchone()
     if row is None:
         raise ChainError("request", f"run {run_id} is not in the database")
@@ -207,6 +210,9 @@ def _start_run(conn, run_id: str) -> None:
 def _save_run(conn, run_id: str, cases) -> None:
     """Every case of a finished run, then the run is done. Each case is saved in its
     own transaction (save_case_db); if one fails, the run is marked failed."""
+    from database import db
+    from database.case_store import save_case_db
+
     try:
         for case in cases:
             save_case_db(conn, case, run_id)
