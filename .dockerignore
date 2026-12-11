@@ -1,0 +1,12 @@
+.git
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+.env
+.env.*
+database/data/
+monitoring/demo_data/
+generated_mock_data/
+generator/Second_demo_generator/site/pyodide/
+generator/Second_demo_generator/site/python_bundle.json
+generator/Second_demo_generator/site/v1_export.js

@@ -129,16 +129,27 @@ def create_app():
     return app
 
 
+ASSETS = ("python_bundle.json", "v1_export.js", "pyodide/pyodide.js")
+
+
+def missing_assets():
+    """The browser files the page needs that have not been built yet."""
+    return [name for name in ASSETS if not (SITE / name).is_file()]
+
+
+def init_databases():
+    """Create both databases before serving concurrent dashboard requests."""
+    with closing(db.init("case")), closing(db.init("rules")):
+        pass
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=5000)
     args = parser.parse_args()
-    assets = ("python_bundle.json", "v1_export.js", "pyodide/pyodide.js")
-    if any(not (SITE / name).is_file() for name in assets):
+    if missing_assets():
         parser.exit(1, "Build the browser assets first. See README.md.\n")
-    # Initialise the databases before serving concurrent dashboard requests.
-    with closing(db.init("case")), closing(db.init("rules")):
-        pass
+    init_databases()
     create_app().run(host="127.0.0.1", port=args.port)
 
 

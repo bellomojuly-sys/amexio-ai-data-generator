@@ -42,3 +42,24 @@ and its resulting cases. The export is built and downloaded in the browser.
 The database defaults to `database/data/`. Set `DATABASE_URL` to a
 `sqlite:///...` directory to use a separate database. The app binds to
 `127.0.0.1` for local use.
+
+## Deploy on a website
+
+The `Dockerfile` builds everything the page needs (AMEXIO's exporter with
+Node, the Python bundle, the pinned Pyodide release) and serves the app with
+gunicorn on the port in `PORT` (default 8000). Any host that builds a
+Dockerfile works (for example Render or Hugging Face Spaces):
+
+```sh
+docker build -t amexio .
+docker run -p 8000:8000 amexio
+```
+
+- **No `LLM_API_KEY` on a public site.** The app has no login: with a key set,
+  anyone with the link could start paid Claude runs. Without it, the server
+  runs only the offline fake model. The template studio's field detection uses
+  the Portkey key each user types in the page, never a server key.
+- **The run history is lost when the host restarts** if its disk is not
+  persistent (free plans). Point `DATABASE_URL` to a persistent disk
+  (`sqlite:////data`) to keep it.
+- One gunicorn worker with threads: SQLite takes one writer at a time.

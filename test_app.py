@@ -58,3 +58,17 @@ def test_studio_accepts_a_custom_portkey_slug_and_validates_detected_fields(monk
     assert response.get_json() == {"fields": [
         {"original": "Alice Example", "placeholder": "EMPLOYEE_NAME", "replace": True},
     ]}
+
+
+def test_wsgi_refuses_to_start_without_browser_assets(monkeypatch, tmp_path):
+    import importlib
+    import sys
+
+    import app
+    import pytest
+
+    monkeypatch.setattr(app, "SITE", tmp_path)
+    assert app.missing_assets() == list(app.ASSETS)
+    sys.modules.pop("wsgi", None)
+    with pytest.raises(RuntimeError, match="Browser assets not built"):
+        importlib.import_module("wsgi")
