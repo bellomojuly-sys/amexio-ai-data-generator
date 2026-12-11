@@ -190,7 +190,7 @@ def run_chain(request: RunRequest, llm: LLMClient | None = None, out_dir=None,
         for case in final.cases:
             save_case(case, out / case.case_number)
     if conn is not None:
-        _save_run(conn, run_id, final.cases)
+        _save_run(conn, run_id, final.cases, final.corrections)
     return RunResult(run_id=run_id, status="ok", cases=final.cases,
                      corrections=final.corrections, trace=trace)
 
@@ -207,7 +207,7 @@ def _start_run(conn, run_id: str) -> None:
     db.set_run_status(conn, run_id, "generating")
 
 
-def _save_run(conn, run_id: str, cases) -> None:
+def _save_run(conn, run_id: str, cases, corrections=()) -> None:
     """Every case of a finished run, then the run is done. Each case is saved in its
     own transaction (save_case_db); if one fails, the run is marked failed."""
     from database import db
@@ -219,4 +219,5 @@ def _save_run(conn, run_id: str, cases) -> None:
     except Exception:
         db.set_run_status(conn, run_id, "failed")
         raise
+    db.record_corrections(conn, run_id, corrections)      # KPI "AI fixes per dossier"
     db.set_run_status(conn, run_id, "done", docs_made=sum(len(c.documents) for c in cases))

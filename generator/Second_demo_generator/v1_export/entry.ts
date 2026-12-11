@@ -10,7 +10,7 @@
  * the v2 ZIP holds the same package v1 would make from it. Nothing of v1 is
  * copied or changed: build_v1_export.mjs bundles v1's files as they are.
  */
-import { strToU8, zipSync } from "fflate";
+import { strFromU8, strToU8, zipSync } from "fflate";
 import { readCaseFiles, renderCases } from "../../demo_dossier_generator/src/case/bridge";
 import { buildImportXml } from "../../demo_dossier_generator/src/export/importXml";
 import { buildPackageFiles, countsByType } from "../../demo_dossier_generator/src/export/package";
@@ -32,6 +32,17 @@ export interface PackageCheck {
   /** Case folders v1 could not read (they are left out of the package). */
   problems: { employeeId: string; message: string }[];
   counts: { id: string; label: string; count: number }[];
+}
+
+/**
+ * Export contract v3 §6: every document carries DataType = SYNTHETIC (approved by
+ * AMEXIO on 30 Nov), so generated data can never pass for real data. v1 stays as it
+ * is (its golden test matches AMEXIO's mock); the attribute is added to v1's
+ * import.xml here, as the last attribute of every document's category.
+ */
+export function markSynthetic(xml: string): string {
+  return xml.replace(/^([ \t]*)<\/category>/gm,
+    (end, indent: string) => `${indent}  <attribute name="DataType">SYNTHETIC</attribute>\n${end}`);
 }
 
 /** As v1's useGenerator: import.xml must parse as XML. */
@@ -77,6 +88,9 @@ export async function makePackage(
   };
   if (!check.made) return { check, files: {} };
   const files = await buildPackageFiles(set, pkg, (p) => onProgress?.(p.done, p.total));
+  for (const path of Object.keys(files)) {
+    if (path.endsWith("/import.xml")) files[path] = strToU8(markSynthetic(strFromU8(files[path])));
+  }
   check.pdfs = Object.keys(files).filter((p) => p.endsWith(".pdf")).length;
   return { check, files };
 }
