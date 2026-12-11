@@ -55,11 +55,13 @@ docker build -t amexio .
 docker run -p 8000:8000 amexio
 ```
 
-- **No `LLM_API_KEY` on a public site.** The app has no login: with a key set,
-  anyone with the link could start paid Claude runs. Without it, the server
-  runs only the offline fake model. The template studio's field detection uses
-  the Portkey key each user types in the page, never a server key.
-- **The run history is lost when the host restarts** if its disk is not
-  persistent (free plans). Point `DATABASE_URL` to a persistent disk
-  (`sqlite:////data`) to keep it.
+- **Claude:** set `LLM_API_KEY` (an Anthropic key) in the host's environment
+  settings, never in git. `AMEXIO_LLM_MODEL` changes the model (default in
+  `pipeline/llm.py`). The app has no login: anyone with the link can start
+  paid runs, so share the link only inside the team. The template studio's
+  field detection uses the Portkey key each user types in the page.
+- **Run history:** the image keeps both databases in `/data`
+  (`DATABASE_URL=sqlite:////data`). Mount a persistent disk at `/data`,
+  otherwise the history is lost whenever the host restarts. `render.yaml`
+  sets this up on Render (a disk needs a paid instance there).
 - One gunicorn worker with threads: SQLite takes one writer at a time.
