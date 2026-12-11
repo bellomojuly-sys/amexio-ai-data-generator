@@ -95,7 +95,13 @@ function careerEvent(e: Events[string]): CareerEvent | null {
     case "training":
       return { type: "training", date: e.date, course: e.course, durationDays: e.duration_days };
     case "appraisal":
-      return { type: "appraisal", year: e.year, rating: e.rating, ...(e.comment ? { comment: e.comment } : {}) };
+      return {
+        type: "appraisal",
+        year: e.year,
+        rating: e.rating,
+        ...(e.comment ? { comment: e.comment } : {}),
+        ...(e.signed_by ? { signedBy: e.signed_by } : {}),
+      };
     case "medical_check":
       return { type: "medical_check", date: e.date, result: e.result };
     case "absence":

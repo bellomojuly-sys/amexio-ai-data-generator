@@ -1,3 +1,4 @@
 pydantic==2.13.5  # pinned: the committed JSON Schemas depend on the exact version
 pytest
+pymupdf==1.26.3  # pinned to the version Pyodide ships, so CI tests the studio step as the page runs it
 flask>=3.1,<4  # monitoring dashboard (monitoring/README.md)
