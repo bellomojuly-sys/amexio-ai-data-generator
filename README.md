@@ -61,7 +61,8 @@ docker run -p 8000:8000 amexio
   paid runs, so share the link only inside the team. The template studio's
   field detection uses the Portkey key each user types in the page.
 - **Run history:** the image keeps both databases in `/data`
-  (`DATABASE_URL=sqlite:////data`). Mount a persistent disk at `/data`,
-  otherwise the history is lost whenever the host restarts. `render.yaml`
-  sets this up on Render (a disk needs a paid instance there).
+  (`DATABASE_URL=sqlite:////data`). `render.yaml` deploys on Render's free
+  plan, which has no persistent disk: the history is lost whenever the service
+  restarts, redeploys or sleeps (after 15 minutes without visits). To keep it,
+  use a paid plan and mount a disk at `/data`.
 - One gunicorn worker with threads: SQLite takes one writer at a time.

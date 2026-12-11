@@ -1,9 +1,12 @@
 # Render Blueprint: New > Blueprint, pick this repository, then fill in LLM_API_KEY.
+# Free plan (team decision 11 Dec): no disk, so the run history in /data is lost
+# whenever the service restarts, redeploys or sleeps (after 15 min without visits).
+# To keep it: plan: starter and a disk mounted at /data (Render attaches disks only to paid plans).
 services:
   - type: web
     name: amexio-ai-data-generator
     runtime: docker
-    plan: starter          # Render attaches disks only to paid instances
+    plan: free
     branch: main
     healthCheckPath: /api/generator/settings
     envVars:
@@ -11,7 +14,3 @@ services:
         sync: false        # asked once in the dashboard, never stored in git
       - key: DATABASE_URL
         value: sqlite:////data
-    disk:
-      name: amexio-data
-      mountPath: /data
-      sizeGB: 1
