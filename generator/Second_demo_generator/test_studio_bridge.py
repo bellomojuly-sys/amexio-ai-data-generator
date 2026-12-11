@@ -113,6 +113,12 @@ def test_the_template_preview_is_an_image_of_the_page_with_its_placeholders(docu
     original = json.loads(sb.preview(contract["path"], json.dumps(contract["fields"]), "original", 0))
     assert template["image"].startswith("data:image/png;base64,") and template["warnings"] == []
     assert template["image"] != original["image"]
+    assert original["targets"] == []
+    assert any(target["name"] == "GROSS_MONTHLY_SALARY" for target in template["targets"])
+    filled = json.loads(sb.preview(contract["path"], json.dumps(contract["fields"]),
+                                   values_json='{"GROSS_MONTHLY_SALARY": "EUR 5.000"}'))
+    assert filled["image"] != template["image"]
+    assert filled["targets"] == template["targets"]
     made, _ = sb.studio().render_template(Path(contract["path"]).read_bytes(), contract["fields"])
     with fitz.open(stream=made, filetype="pdf") as doc:
         assert "{{GROSS_MONTHLY_SALARY}}" in doc[0].get_text()

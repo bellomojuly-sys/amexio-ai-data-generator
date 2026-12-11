@@ -77,3 +77,7 @@ window.dash = (function () {
     start() { schedule(); return load(); }
   };
 })();
+
+if (window.location.pathname === '/monitor' && !new URLSearchParams(window.location.search).has('embedded')) {
+  document.getElementById('generator-home').hidden = false;
+}

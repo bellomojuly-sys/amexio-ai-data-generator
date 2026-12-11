@@ -98,7 +98,7 @@ const CHECKS: CheckDef[] = [
   {
     code: "FIELDS",
     title: "Every field is filled in and well formed",
-    description: "Required fields present; dates are real dates; amounts are whole positive euros; ratings and results come from the allowed lists.",
+    description: "Required fields present; dates are real dates; amounts are positive euros with up to two decimal places; ratings and results come from the allowed lists.",
     kind: "format",
     run(ctx, add) {
       for (const d of ctx.pkg.documents) {
@@ -112,8 +112,8 @@ const CHECKS: CheckDef[] = [
           if ((f.format === "date" || f.format === "monthYear") && typeof v === "string" && !isISODate(v) && v !== "Not yet returned") {
             add("error", `${docLabel(ctx, d)}: "${f.label}" is not a valid date (${v}).`, { employeeId: d.employeeId, docKey: d.key });
           }
-          if ((f.format === "eurGrouped" || f.format === "eurPlain") && (!Number.isInteger(num(v)) || num(v) <= 0)) {
-            add("error", `${docLabel(ctx, d)}: "${f.label}" must be a whole positive amount (${String(v)}).`, { employeeId: d.employeeId, docKey: d.key });
+          if ((f.format === "eurGrouped" || f.format === "eurPlain") && (!/^\d+(?:\.\d{1,2})?$/.test(String(num(v))) || num(v) <= 0)) {
+            add("error", `${docLabel(ctx, d)}: "${f.label}" must be a positive amount with up to two decimal places (${String(v)}).`, { employeeId: d.employeeId, docKey: d.key });
           }
         }
         if (d.docType === "performance_appraisal" && !RATINGS.includes(String(d.values.rating) as never)) {

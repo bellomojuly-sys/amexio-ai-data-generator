@@ -103,3 +103,22 @@ def test_without_conn_the_chain_touches_no_database(run_request, conn):
     run_chain(run_request, run_id=run_id)                            # no conn
     assert run_row(conn, run_id)["status"] == "approved"
     assert step_rows(conn, run_id) == []
+
+
+def test_the_corrections_of_a_run_become_ai_fixes_per_dossier(run_request, conn, monkeypatch):
+    """KPI "AI fixes per dossier": the corrections CM ID returns are counted on their dossier."""
+    from case_model.ingest import Correction
+    import pipeline.chain as chain
+
+    original = chain._save_run
+    monkeypatch.setattr(chain, "_save_run", lambda c, r, cases, corrections=(): original(
+        c, r, cases, list(corrections) + [Correction(step="employees",
+                                                     employee_id=cases[0].case_number,
+                                                     message="fixed")] * 2))
+    run_id = approved_run(conn)
+    result = run_chain(run_request, conn=conn, run_id=run_id)
+
+    fixes = dict(conn.execute("SELECT case_number, ai_fixes FROM dossier WHERE run_id = ?", (run_id,)))
+    first = result.cases[0].case_number
+    assert fixes[first] == 2 + sum(1 for c in result.corrections if c.employee_id == first)
+    assert db.kpis(conn, run_id)["ai_fixes_per_dossier"] > 0

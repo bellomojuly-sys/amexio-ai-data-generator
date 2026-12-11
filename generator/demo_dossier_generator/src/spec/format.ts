@@ -9,7 +9,7 @@ import { parts } from "../model/dates";
  *  - contract documents write money with "."   (EUR 4.350)
  *  - payroll documents write money without it  (EUR 4350)
  *
- * The generator stores each fact once (ISO date, whole euros) and formats it
+ * The generator stores each fact once (ISO date, euros) and formats it
  * here, per output, so the two formats can never disagree.
  */
 
@@ -47,14 +47,14 @@ export function monthYearNl(date: ISODate): string {
 
 /** 4350 -> "EUR 4.350" (contracts, amendments) */
 export function eurGrouped(amount: number): string {
-  const s = String(Math.round(Math.abs(amount)));
-  const grouped = s.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return `EUR ${amount < 0 ? "-" : ""}${grouped}`;
+  const [whole, cents] = Math.abs(amount).toFixed(2).split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `EUR ${amount < 0 ? "-" : ""}${grouped}${cents === "00" ? "" : `,${cents}`}`;
 }
 
 /** 4350 -> "EUR 4350" (payslips, annual statements) */
 export function eurPlain(amount: number): string {
-  return `EUR ${Math.round(amount)}`;
+  return `EUR ${Number.isInteger(amount) ? String(amount) : amount.toFixed(2).replace(".", ",")}`;
 }
 
 /** 2 -> "2 days", 1 -> "1 day" */
