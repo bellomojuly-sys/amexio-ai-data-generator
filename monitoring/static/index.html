@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AMEXIO Generator Monitor</title>
+<link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+<div id="dash-root">
+<div class="amx">
+  <div class="amx-hero">
+    <header class="amx-head" id="top">
+      <div class="amx-eyebrow"><span>AMEXIO Data Generator · DATANOVA</span><span class="amx-badge" id="demo-badge" hidden>Demo data</span></div>
+      <h1 class="amx-title">Generator KPI monitor</h1>
+      <p class="amx-lede">How the generator is doing, measured on every run. Latest run in view: <b data-draw="lede-run">—</b>.</p>
+      <p class="amx-sub" id="demo-note" hidden>These runs are made up (python -m monitoring.seed_demo) to show how the dashboard works.</p>
+      <p class="amx-sub amx-source"><span data-draw="data-source">Loading data from the database…</span> <button type="button" class="amx-linkbtn" id="reload">Refresh data</button></p>
+    </header>
+    <div class="amx-health" id="health">
+      <div class="amx-health-top">
+        <span class="amx-big" data-draw="health-on">—</span><span class="amx-big-of">of 12 KPIs on target</span>
+      </div>
+      <div class="amx-healthbar" data-draw="health-bar"></div>
+      <div class="amx-legend" data-draw="health-legend"></div>
+      <div class="amx-attn" data-draw="health-attn"></div>
+      <div class="amx-latest" data-draw="health-latest"></div>
+    </div>
+  </div>
+
+  <div class="amx-bar-wrap">
+    <div class="amx-tabs" role="tablist" aria-label="Dashboard pages">
+      <button type="button" class="amx-tab" role="tab" id="tab-btn-overview" data-tab="overview" aria-selected="true">Overview</button>
+      <button type="button" class="amx-tab" role="tab" id="tab-btn-all" data-tab="all" aria-selected="false">All 12 KPIs</button>
+      <button type="button" class="amx-tab" role="tab" id="tab-btn-runs" data-tab="runs" aria-selected="false">Runs &amp; dossiers</button>
+      <button type="button" class="amx-tab" role="tab" id="tab-btn-targets" data-tab="targets" aria-selected="false">Settings</button>
+    </div>
+    <button type="button" class="amx-help" id="guide-open" hidden>How to read this page</button>
+    <div class="amx-filters" id="filters" hidden>
+      <select id="f-domain" class="dash-select" aria-label="Domain"><option value="All">All domains</option></select>
+      <select id="f-model" class="dash-select" aria-label="AI model"><option value="All">All AI models</option></select>
+      <button type="button" class="amx-btn" id="f-reset">Reset</button>
+      <span class="amx-scope" data-draw="scope-note"></span>
+    </div>
+  </div>
+
+  <section class="amx-page" id="overview" role="tabpanel" aria-labelledby="tab-btn-overview">
+    <div class="amx-guide" id="guide" role="note">
+      <div class="amx-guide-h"><b>How to read this page</b><button type="button" class="amx-btn" id="guide-close">Got it</button></div>
+      <ol>
+        <li><b>Is the latest run OK?</b> The box at the top right counts the KPIs on target and names anything that needs attention.</li>
+        <li><b>The four numbers that matter most</b> are on the cards below. Point at a number to see its exact value.</li>
+        <li><b>Want more detail?</b> Click any card, coloured block or run. The other tabs hold all 12 KPIs, every run and the targets.</li>
+      </ol>
+    </div>
+    <div class="amx-note amx-warnnote" id="load-error" hidden><b>Could not load the data.</b> <span data-draw="load-error">—</span> Check that the server is running (python -m monitoring.app) and refresh.</div>
+    <div class="amx-note" id="empty-note" hidden><b>No runs in the database yet.</b> Runs appear here once the pipeline has done one (run_chain writes it to case.db). To see the dashboard with made-up runs first: <code>python -m monitoring.seed_demo</code>, then <code>python -m monitoring.app --demo</code>.</div>
+    <p class="amx-ovfilter" data-draw="ov-filter"></p>
+    <div class="amx-sec" id="headline">
+      <div class="amx-sec-h">
+        <h2>Four numbers to watch</h2>
+        <button type="button" class="amx-btn amx-more" data-goto="all">Show all 12 KPIs →</button>
+      </div>
+      <p class="amx-sub">The latest run in view, compared with its target and with the run before it. Click a card to see it per run in the chart below.</p>
+      <div class="amx-hgrid">
+      <article class="amx-tile amx-btile" data-kpi="pass_rate" tabindex="0" role="button" aria-pressed="false">
+        <div class="amx-tile-top"><span class="amx-label">Pass rate</span><span class="amx-pill" data-draw="kpill" data-kpi="pass_rate"></span></div>
+        <p class="amx-explain">Share of dossiers that came out without errors.</p>
+        <div class="amx-value amx-value-xl" data-draw="kv" data-kpi="pass_rate">—</div>
+        <div class="amx-spark amx-spark-lg" data-draw="kspark" data-kpi="pass_rate" data-source="run_kpis"></div>
+        <div class="amx-meta"><span data-draw="ktarget" data-kpi="pass_rate">—</span><span data-draw="kdelta" data-kpi="pass_rate"></span></div>
+          <div class="amx-count" data-draw="kcount" data-kpi="pass_rate"></div>
+      </article>
+      <article class="amx-tile amx-btile" data-kpi="cost_per_1k" tabindex="0" role="button" aria-pressed="false">
+        <div class="amx-tile-top"><span class="amx-label">Cost per 1,000 documents</span><span class="amx-pill" data-draw="kpill" data-kpi="cost_per_1k"></span></div>
+        <p class="amx-explain">What the AI costs us for every 1,000 documents.</p>
+        <div class="amx-value amx-value-xl" data-draw="kv" data-kpi="cost_per_1k">—</div>
+        <div class="amx-spark amx-spark-lg" data-draw="kspark" data-kpi="cost_per_1k" data-source="run_kpis"></div>
+        <div class="amx-meta"><span data-draw="ktarget" data-kpi="cost_per_1k">—</span><span data-draw="kdelta" data-kpi="cost_per_1k"></span></div>
+      </article>
+      <article class="amx-tile amx-btile" data-kpi="rerun_rate" tabindex="0" role="button" aria-pressed="false">
+        <div class="amx-tile-top"><span class="amx-label">Re-runs needed</span><span class="amx-pill" data-draw="kpill" data-kpi="rerun_rate"></span></div>
+        <p class="amx-explain">Share of dossiers we had to generate a second time.</p>
+        <div class="amx-value amx-value-xl" data-draw="kv" data-kpi="rerun_rate">—</div>
+        <div class="amx-spark amx-spark-lg" data-draw="kspark" data-kpi="rerun_rate" data-source="run_kpis"></div>
+        <div class="amx-meta"><span data-draw="ktarget" data-kpi="rerun_rate">—</span><span data-draw="kdelta" data-kpi="rerun_rate"></span></div>
+          <div class="amx-count" data-draw="kcount" data-kpi="rerun_rate"></div>
+      </article>
+      <article class="amx-tile amx-btile" data-kpi="variety" tabindex="0" role="button" aria-pressed="false">
+        <div class="amx-tile-top"><span class="amx-label">Variety covered</span><span class="amx-pill" data-draw="kpill" data-kpi="variety"></span></div>
+        <p class="amx-explain">How many role and document type combinations we have made so far.</p>
+        <div class="amx-value amx-value-xl" data-draw="kv" data-kpi="variety">—</div>
+        <div class="amx-spark amx-spark-lg" data-draw="kspark" data-kpi="variety" data-source="run_kpis"></div>
+        <div class="amx-meta"><span data-draw="ktarget" data-kpi="variety">—</span><span data-draw="kdelta" data-kpi="variety"></span></div>
+      </article>
+      </div>
+    </div>
+
+    <div class="amx-card" id="trend">
+      <div class="amx-sec-h">
+        <h3 data-draw="trend-title">—</h3>
+        <p class="amx-sub" data-draw="trend-sub">—</p>
+      </div>
+      <div class="amx-chart" id="trend-chart" data-draw="trend" data-source="run_kpis"></div>
+    </div>
+
+  </section>
+
+  <section class="amx-page" id="all" role="tabpanel" aria-labelledby="tab-btn-all" hidden>
+    <div class="amx-sec" id="kpis">
+      <div class="amx-sec-h">
+        <h2>All 12 KPIs</h2>
+        <button type="button" class="amx-btn" data-goto="overview">← Back to overview</button>
+      </div>
+      <p class="amx-sub">Grouped by AWS Well-Architected pillar. Click a card to see it per run in the chart below.</p>
+      <div class="amx-grid">
+        <article class="amx-tile" data-kpi="pass_rate" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Operational excellence</span><span class="amx-pill" data-draw="kpill" data-kpi="pass_rate"></span></div>
+          <div class="amx-label">Pass rate <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Pass rate mean?">i</button><span class="amx-infotip" role="tooltip">How many dossiers came out without errors, so AMEXIO can use them straight away.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="pass_rate">—</div><div class="amx-spark" data-draw="kspark" data-kpi="pass_rate" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="pass_rate">—</span><span data-draw="kdelta" data-kpi="pass_rate"></span></div>
+          <div class="amx-count" data-draw="kcount" data-kpi="pass_rate"></div>
+        </article>
+        <article class="amx-tile" data-kpi="fixes_per_dossier" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Operational excellence</span><span class="amx-pill" data-draw="kpill" data-kpi="fixes_per_dossier"></span></div>
+          <div class="amx-label">AI fixes per 100 dossiers <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does AI fixes per 100 dossiers mean?">i</button><span class="amx-infotip" role="tooltip">How many times our code had to correct the AI, counted over 100 dossiers. 30 means 30 corrections for every 100 dossiers. Lower means the AI gets it right the first time.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="fixes_per_dossier">—</div><div class="amx-spark" data-draw="kspark" data-kpi="fixes_per_dossier" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="fixes_per_dossier">—</span><span data-draw="kdelta" data-kpi="fixes_per_dossier"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="step_min" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Operational excellence</span><span class="amx-pill" data-draw="kpill" data-kpi="step_min"></span></div>
+          <div class="amx-label">Step success rate (weakest step) <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Step success rate (weakest step) mean?">i</button><span class="amx-infotip" role="tooltip">How reliably each step of the generator finishes. The card shows the weakest step.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="step_min">—</div><div class="amx-spark" data-draw="kspark" data-kpi="step_min" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="step_min">—</span><span data-draw="kdelta" data-kpi="step_min"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="variety" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Operational excellence</span><span class="amx-pill" data-draw="kpill" data-kpi="variety"></span></div>
+          <div class="amx-label">Variety covered (all runs in view) <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Variety covered (all runs in view) mean?">i</button><span class="amx-infotip" role="tooltip">How many combinations of role and document type we have made at least once. More variety makes better test data.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="variety">—</div><div class="amx-spark" data-draw="kspark" data-kpi="variety" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="variety">—</span><span data-draw="kdelta" data-kpi="variety"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="synthetic" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Security</span><span class="amx-pill" data-draw="kpill" data-kpi="synthetic"></span></div>
+          <div class="amx-label">All documents marked SYNTHETIC <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does All documents marked SYNTHETIC mean?">i</button><span class="amx-infotip" role="tooltip">A safety check: every document must be marked as fake data, so it can never be mistaken for a real record. It only turns red if a document is missed.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="synthetic">—</div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="synthetic">—</span><span data-draw="kdelta" data-kpi="synthetic"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="retries_per_call" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Reliability</span><span class="amx-pill" data-draw="kpill" data-kpi="retries_per_call"></span></div>
+          <div class="amx-label">Retries per 100 AI calls <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Retries per 100 AI calls mean?">i</button><span class="amx-infotip" role="tooltip">How many requests to the AI had to be sent again, for example after a timeout, for every 100 requests. 4 means 4 out of 100 needed a second try.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="retries_per_call">—</div><div class="amx-spark" data-draw="kspark" data-kpi="retries_per_call" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="retries_per_call">—</span><span data-draw="kdelta" data-kpi="retries_per_call"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="import_errors" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Reliability</span><span class="amx-pill" data-draw="kpill" data-kpi="import_errors"></span></div>
+          <div class="amx-label">Import errors (last import test) <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Import errors (last import test) mean?">i</button><span class="amx-infotip" role="tooltip">Errors when loading our package into AMEXIO's Content Server. Zero means it loads cleanly.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="import_errors">—</div><div class="amx-spark" data-draw="kspark" data-kpi="import_errors" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="import_errors">—</span><span data-draw="kdelta" data-kpi="import_errors"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="made_vs_asked" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Performance efficiency</span><span class="amx-pill" data-draw="kpill" data-kpi="made_vs_asked"></span></div>
+          <div class="amx-label">Documents made vs. asked <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Documents made vs. asked mean?">i</button><span class="amx-infotip" role="tooltip">Did the run make every document that was asked for?</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="made_vs_asked">—</div><div class="amx-spark" data-draw="kspark" data-kpi="made_vs_asked" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="made_vs_asked">—</span><span data-draw="kdelta" data-kpi="made_vs_asked"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="docs_per_hour" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Performance efficiency</span><span class="amx-pill" data-draw="kpill" data-kpi="docs_per_hour"></span></div>
+          <div class="amx-label">Documents per hour <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Documents per hour mean?">i</button><span class="amx-infotip" role="tooltip">How fast the generator works.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="docs_per_hour">—</div><div class="amx-spark" data-draw="kspark" data-kpi="docs_per_hour" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="docs_per_hour">—</span><span data-draw="kdelta" data-kpi="docs_per_hour"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="cost_per_1k" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Cost optimization</span><span class="amx-pill" data-draw="kpill" data-kpi="cost_per_1k"></span></div>
+          <div class="amx-label">Cost per 1,000 documents <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Cost per 1,000 documents mean?">i</button><span class="amx-infotip" role="tooltip">What the AI costs for every 1,000 documents we make.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="cost_per_1k">—</div><div class="amx-spark" data-draw="kspark" data-kpi="cost_per_1k" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="cost_per_1k">—</span><span data-draw="kdelta" data-kpi="cost_per_1k"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="tokens_per_doc" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Sustainability</span><span class="amx-pill" data-draw="kpill" data-kpi="tokens_per_doc"></span></div>
+          <div class="amx-label">Tokens per document <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Tokens per document mean?">i</button><span class="amx-infotip" role="tooltip">How much text the AI reads and writes per document. Less means cheaper and greener.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="tokens_per_doc">—</div><div class="amx-spark" data-draw="kspark" data-kpi="tokens_per_doc" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="tokens_per_doc">—</span><span data-draw="kdelta" data-kpi="tokens_per_doc"></span></div>
+        </article>
+        <article class="amx-tile" data-kpi="rerun_rate" tabindex="0" role="button" aria-pressed="false">
+          <div class="amx-tile-top"><span class="amx-pillar">Sustainability</span><span class="amx-pill" data-draw="kpill" data-kpi="rerun_rate"></span></div>
+          <div class="amx-label">Re-runs needed <span class="amx-infow"><button type="button" class="amx-info" aria-label="What does Re-runs needed mean?">i</button><span class="amx-infotip" role="tooltip">How many dossiers had to be generated a second time.</span></span></div>
+          <div class="amx-valrow"><div class="amx-value" data-draw="kv" data-kpi="rerun_rate">—</div><div class="amx-spark" data-draw="kspark" data-kpi="rerun_rate" data-source="run_kpis"></div></div>
+          <div class="amx-meta"><span data-draw="ktarget" data-kpi="rerun_rate">—</span><span data-draw="kdelta" data-kpi="rerun_rate"></span></div>
+          <div class="amx-count" data-draw="kcount" data-kpi="rerun_rate"></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="amx-card" id="trend-all">
+      <div class="amx-sec-h">
+        <h3 data-draw="trend-title">—</h3>
+        <p class="amx-sub" data-draw="trend-sub">—</p>
+      </div>
+      <div class="amx-chart" id="trend-chart-all" data-draw="trend" data-source="run_kpis"></div>
+    </div>
+
+    <div class="amx-two">
+      <div class="amx-card" id="steps">
+        <h3>Which pipeline step fails most</h3>
+        <p class="amx-sub">Share of logged steps that finished without an error, all runs in view. Dashed line: step target.</p>
+        <div class="amx-chart sm" id="steps-chart" data-draw="steps" data-source="step_rates"></div>
+      </div>
+      <div class="amx-card" id="models">
+        <h3>AI model comparison</h3>
+        <p class="amx-sub">Pass rate against cost per 1,000 documents in the selected domain. Click a model to filter on it.</p>
+        <div class="amx-chart sm" id="models-chart" data-draw="models" data-source="model_compare"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="amx-page" id="runs" role="tabpanel" aria-labelledby="tab-btn-runs" hidden>
+    <div class="amx-sec" id="runs-list">
+      <div class="amx-sec-h">
+        <h2>Results per run</h2>
+        <p class="amx-sub">Click a run to open its dossiers. Colors follow the targets in Settings.</p>
+      </div>
+      <div class="amx-tablewrap">
+        <table class="amx-table click" id="runs-table" data-source="run_kpis" data-row-key="run_id">
+          <thead><tr>
+            <th data-field="run_id">Run</th>
+            <th data-field="date">Date</th>
+            <th data-field="domain">Domain</th>
+            <th data-field="model">Model</th>
+            <th data-field="template">Template</th>
+            <th class="n" data-field="dossiers">Dossiers</th>
+            <th class="n" data-field="pass_rate">Pass rate</th>
+            <th class="n" data-field="fixes_per_dossier">AI fixes / 100 dossiers</th>
+            <th class="n" data-field="step_min">Weakest step</th>
+            <th class="n" data-field="docs_per_hour">Docs / hour</th>
+            <th class="n" data-field="cost_per_1k">€ / 1,000 docs</th>
+            <th class="n" data-field="tokens_per_doc">Tokens / doc</th>
+            <th class="n" data-field="rerun_rate">Re-runs</th>
+          </tr></thead>
+          <tbody data-draw="runs-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="amx-card amx-runcard" id="run">
+      <div class="amx-sec-h">
+        <h2>Run <span data-draw="run-id">—</span></h2>
+        <p class="amx-sub" data-draw="run-sub">—</p>
+      </div>
+      <div class="amx-stats" data-draw="run-stats"></div>
+      <div class="amx-two">
+        <div>
+          <h3>Step success in this run</h3>
+          <div class="amx-chart sm" id="run-steps-chart" data-draw="run-steps" data-source="step_rates"></div>
+        </div>
+        <div id="case">
+          <h3>Dossier detail</h3>
+          <p class="amx-empty" id="case-hint">Click a dossier in the table below to see its checks and documents.</p>
+          <div id="case-detail" hidden>
+            <p class="amx-sub">Case <b data-draw="case-id">—</b></p>
+            <dl class="amx-facts" data-draw="case-facts"></dl>
+            <div class="amx-tablewrap amx-docs" data-draw="case-docs"></div>
+          </div>
+        </div>
+      </div>
+      <div class="amx-chips" id="status-chips" role="group" aria-label="Filter dossiers">
+        <button type="button" class="amx-btn" data-status="">All dossiers</button>
+        <button type="button" class="amx-btn" data-status="passed">Passed</button>
+        <button type="button" class="amx-btn" data-status="failed">Failed checks</button>
+        <button type="button" class="amx-btn" data-status="rerun">Re-run</button>
+      </div>
+      <div class="amx-tablewrap tall">
+        <table class="amx-table click" id="dossier-table" data-source="dossiers" data-row-key="case_id">
+          <thead><tr>
+            <th data-field="case_number">Case number</th>
+            <th data-field="result">Result</th>
+            <th data-field="status">Pipeline status</th>
+            <th class="n" data-field="documents">Documents</th>
+            <th class="n" data-field="validator_errors">Validator errors</th>
+            <th data-field="case_model_ok">Case model</th>
+            <th class="n" data-field="ai_fixes">AI fixes</th>
+            <th class="n" data-field="attempt">Attempt</th>
+            <th data-field="review">Review</th>
+          </tr></thead>
+          <tbody data-draw="dossier-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="amx-page" id="targets" role="tabpanel" aria-labelledby="tab-btn-targets" hidden>
+    <div class="amx-sec">
+      <div class="amx-sec-h">
+        <h2>KPI targets</h2>
+        <button type="button" class="amx-btn" id="t-reset">Restore the KPI Overview targets</button>
+      </div>
+      <p class="amx-sub">Change a target and press Enter or click outside the field: it is saved in the database (rules.db) and everyone who opens the dashboard sees it. Leave a field empty to make the target open again.</p>
+      <p class="amx-sub" data-draw="t-status" aria-live="polite"></p>
+    </div>
+    <div class="amx-tablewrap">
+      <table class="amx-table" id="targets-table" data-source="targets" data-row-key="kpi">
+        <thead><tr>
+          <th data-field="label">KPI</th>
+          <th data-field="pillar">Pillar</th>
+          <th>Rule</th>
+          <th>Target</th>
+          <th>Latest run</th>
+          <th data-field="target_source">Where the target comes from</th>
+          <th data-field="updated_at">Last changed</th>
+        </tr></thead>
+        <tbody data-draw="targets-body"></tbody>
+      </table>
+    </div>
+    <p class="amx-note"><b>Who sees your changes.</b> Everyone: targets are stored in the kpi_target table in rules.db. The dashboard has no login, so run it only on your own computer or a trusted network.</p>
+  </section>
+</div>
+</div>
+<script src="/static/vendor/d3.min.js"></script>
+<script src="/static/runtime.js"></script>
+<script src="/static/dashboard.js"></script>
+</body>
+</html>
