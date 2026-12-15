@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMEXIO Dossier Generator — UI v2 prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Clickable prototype for feedback. It does not generate anything and does not use the app's code:
+     every number, name and text comes from data.js, copied from a real fake-model run of the current app. -->
+<div class="proto" role="note">
+  <span>Prototype for feedback · sample data from run GEN-2026-0001 · nothing is generated</span>
+  <button type="button" id="restart">Start over</button>
+</div>
+<header class="top">
+  <div class="brand">AMEXIO <span>Dossier Generator</span></div>
+  <nav class="switch" aria-label="Workspace">
+    <button type="button" id="navGen" aria-pressed="true">Generator</button>
+    <button type="button" id="navMon" aria-pressed="false">Monitoring</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="chip"><span class="dot"></span>Fake model · offline</span>
+</header>
+<div id="app"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
